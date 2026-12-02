@@ -1,0 +1,10 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Local configuration (copy .env.example to .env)
+.env
+
+# Rover dataset CSVs (downloaded locally, not committed)
+data/rover/
