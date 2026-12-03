@@ -16,8 +16,8 @@ This is the term project of team PawConnect for BBF 302E Database Systems (Fall 
 ## Technology
 
 - MySQL 8 with the InnoDB engine
-- Flask with `mysql-connector-python`
-- HTML pages generated with Jinja templates
+- Flask with raw SQL via `mysql-connector-python`
+- `.env` configuration with `python-dotenv`
 
 ## Repository layout
 
@@ -27,22 +27,26 @@ This is the term project of team PawConnect for BBF 302E Database Systems (Fall 
 | `sql/`               | Database schema, described in [sql/README.md](sql/README.md)                                                      |
 | `docker-compose.yml` | MySQL 8 database for development                                                                                  |
 | `.env.example`       | Template for the database settings                                                                                |
+| `app.py`             | Flask welcome and database health endpoints                                                                      |
+| `db.py`              | Reusable MySQL connection function                                                                               |
 
 ## Getting started
 
-You need Docker and Python 3.
+You need Python 3 and access to an existing, populated PawConnect MySQL 8 database.
 
-1. Start the database:
+1. If you already use the Compose database for PawConnect, start it from the repository root:
 
    ```powershell
    docker compose up -d
    ```
 
-2. Copy `.env.example` to `.env`:
+2. If you don't have a `.env`, copy `.env.example` to `.env`:
 
    ```powershell
    Copy-Item .env.example .env
    ```
+
+   Set `DB_PASSWORD` to your local MySQL user's password and adjust `DB_HOST`, `DB_PORT`, `DB_NAME`, and `DB_USER` as needed. The example uses the Compose host and port (`127.0.0.1:3308`). For the bundled Compose setup, use the `MYSQL_PASSWORD` from `docker-compose.yml`. Flask does not initialize or seed the database.
 
 3. Create a virtual environment and install the packages:
 
@@ -51,4 +55,14 @@ You need Docker and Python 3.
    .\.venv\Scripts\python -m pip install -r requirements.txt
    ```
 
-The database settings are the ones in `.env.example`: host `127.0.0.1`, port `3308`, and `pawconnect` as the database name, user, and password.
+4. Start Flask from the repository root:
+
+   ```powershell
+   .\.venv\Scripts\python -m flask --app app run
+   ```
+
+Open `http://127.0.0.1:5000/` for the JSON welcome message. Open
+`http://127.0.0.1:5000/api/health/db` to run a raw SQL count query. A successful
+response has HTTP 200, `status: "connected"`, and a `counts` object with `User`,
+`Pet`, and `SitterProfile` totals. A failed check returns HTTP 503 with a generic
+error message.
