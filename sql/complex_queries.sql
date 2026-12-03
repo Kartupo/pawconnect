@@ -19,3 +19,18 @@ WHERE a.sitter_id = 76
   )
 ORDER BY a.start_at;
 --
+
+--
+SELECT
+    p.pet_id,
+    p.name,
+    COUNT(b.booking_id) AS completed_bookings,
+    MAX(b.end_at) AS last_completed_booking
+FROM Pet p
+LEFT JOIN BookingPet bp ON bp.pet_id = p.pet_id
+LEFT JOIN Booking b ON b.booking_id = bp.booking_id
+    AND b.status = 'completed'
+WHERE p.owner_id = 1
+GROUP BY p.pet_id, p.name
+ORDER BY p.pet_id;
+--
