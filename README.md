@@ -66,3 +66,11 @@ Open `http://127.0.0.1:5000/` for the JSON welcome message. Open
 response has HTTP 200, `status: "connected"`, and a `counts` object with `User`,
 `Pet`, and `SitterProfile` totals. A failed check returns HTTP 503 with a generic
 error message.
+
+### Sitter search (FR-06)
+
+With the full schema and sample data loaded, try
+`GET /api/sitters?city=İstanbul&district=Üsküdar&category=Boarding&max_price=40&min_rating=4`.
+The endpoint returns active offers ranked by average visible rating across all of a sitter's
+services. Omit `min_rating` to include unrated sitters. Each result includes the offer price
+and unit, average rating and review count. An empty match returns HTTP 200 and an empty list.
