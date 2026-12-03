@@ -1,0 +1,3 @@
+-- Table 1: User
+--
+-- Placeholder: raw SQL CRUD operations for this table are not added yet.

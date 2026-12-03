@@ -1,0 +1,3 @@
+-- Table 9: Review
+--
+-- Placeholder: raw SQL CRUD operations for this table are not added yet.

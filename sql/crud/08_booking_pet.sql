@@ -1,0 +1,3 @@
+-- Table 8: BookingPet
+--
+-- Placeholder: raw SQL CRUD operations for this table are not added yet.

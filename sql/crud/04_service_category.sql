@@ -1,0 +1,3 @@
+-- Table 4: ServiceCategory
+--
+-- Placeholder: raw SQL CRUD operations for this table are not added yet.

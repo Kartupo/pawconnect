@@ -1,0 +1,3 @@
+-- Table 7: Booking
+--
+-- Placeholder: raw SQL CRUD operations for this table are not added yet.
