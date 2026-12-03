@@ -13,13 +13,16 @@ services:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
       - --default-time-zone=+00:00
-    # Host port 3308, so it does not clash with a MySQL already on 3306.
     ports:
       - "127.0.0.1:3308:3306"
     volumes:
       - pawconnect-db-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -upawconnect -ppawconnect --silent"]
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -upawconnect -ppawconnect --silent",
+        ]
       interval: 5s
       timeout: 5s
       retries: 20
