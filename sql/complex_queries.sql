@@ -57,3 +57,41 @@ WHERE req.booking_id = 40295
   AND req.start_at < other.end_at
 ORDER BY other.start_at;
 --
+
+-- Q-06: Monthly payment summary of a sitter (Bedirhan Öztürk).
+-- Shows, for each month of the booking's start date, the number of bookings
+-- and the total amount in Paid, Pending, and Cancelled status for sitter 2542.
+SELECT
+    YEAR(b.start_at) AS booking_year,
+    MONTH(b.start_at) AS booking_month,
+    COUNT(*) AS booking_count,
+    SUM(CASE WHEN p.status = 'Paid' THEN b.total_price ELSE 0 END) AS paid_amount,
+    SUM(CASE WHEN p.status = 'Pending' THEN b.total_price ELSE 0 END) AS pending_amount,
+    SUM(CASE WHEN p.status = 'Cancelled' THEN b.total_price ELSE 0 END) AS cancelled_amount
+FROM Payment p
+JOIN Booking b ON b.booking_id = p.booking_id
+JOIN SitterService ss ON ss.service_id = b.service_id
+WHERE ss.sitter_id = 2542
+GROUP BY YEAR(b.start_at), MONTH(b.start_at)
+ORDER BY booking_year, booking_month;
+
+-- Q-07: Sitters whose average rating is below the platform average (Bedirhan Öztürk).
+-- Only sitters with at least three reviews are considered; the platform average
+-- is computed with a scalar subquery over all reviews.
+SELECT
+    ss.sitter_id,
+    u.first_name,
+    u.last_name,
+    AVG(r.rating) AS average_rating,
+    COUNT(*) AS review_count
+FROM Review r
+JOIN Booking b ON b.booking_id = r.booking_id
+JOIN SitterService ss ON ss.service_id = b.service_id
+JOIN User u ON u.user_id = ss.sitter_id
+GROUP BY ss.sitter_id, u.first_name, u.last_name
+HAVING COUNT(*) >= 3
+   AND AVG(r.rating) < (
+       SELECT AVG(r2.rating)
+       FROM Review r2
+   )
+ORDER BY average_rating ASC, review_count DESC;
