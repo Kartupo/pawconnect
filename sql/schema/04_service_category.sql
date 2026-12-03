@@ -1,0 +1,4 @@
+-- Table 4: ServiceCategory
+-- Depends on: nothing
+--
+-- Placeholder: the CREATE TABLE statement of this table is not added yet.

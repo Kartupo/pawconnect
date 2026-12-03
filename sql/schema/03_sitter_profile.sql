@@ -1,0 +1,4 @@
+-- Table 3: SitterProfile
+-- Depends on: User (01)
+--
+-- Placeholder: the CREATE TABLE statement of this table is not added yet.

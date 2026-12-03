@@ -1,0 +1,4 @@
+-- Table 10: Payment
+-- Depends on: Booking (07)
+--
+-- Placeholder: the CREATE TABLE statement of this table is not added yet.

@@ -1,0 +1,4 @@
+-- Table 1: User
+-- Depends on: nothing
+--
+-- Placeholder: the CREATE TABLE statement of this table is not added yet.

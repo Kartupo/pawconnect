@@ -1,0 +1,4 @@
+-- Table 8: BookingPet
+-- Depends on: Booking (07), Pet (02)
+--
+-- Placeholder: the CREATE TABLE statement of this table is not added yet.

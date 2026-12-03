@@ -1,0 +1,4 @@
+-- Table 7: Booking
+-- Depends on: User (01), SitterService (05)
+--
+-- Placeholder: the CREATE TABLE statement of this table is not added yet.
