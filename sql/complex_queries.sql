@@ -34,3 +34,26 @@ WHERE p.owner_id = 1
 GROUP BY p.pet_id, p.name
 ORDER BY p.pet_id;
 --
+
+--
+-- Q-05: accepted bookings of the same sitter that overlap booking request 40295 (FR-10, FR-12, NFR-04).
+-- Self-join of Booking through SitterService on the same sitter, with an interval overlap filter.
+-- Returns no rows when the request can be accepted (for example, request 44610).
+SELECT
+    other.booking_id,
+    other.start_at,
+    other.end_at,
+    other.status,
+    sc.name AS category_name
+FROM Booking req
+JOIN SitterService req_ss ON req_ss.service_id = req.service_id
+JOIN SitterService other_ss ON other_ss.sitter_id = req_ss.sitter_id
+JOIN Booking other ON other.service_id = other_ss.service_id
+JOIN ServiceCategory sc ON sc.category_id = other_ss.category_id
+WHERE req.booking_id = 40295
+  AND other.booking_id <> req.booking_id
+  AND other.status = 'accepted'
+  AND other.start_at < req.end_at
+  AND req.start_at < other.end_at
+ORDER BY other.start_at;
+--
