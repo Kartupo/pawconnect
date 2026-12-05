@@ -21,14 +21,16 @@ This is the term project of team PawConnect for BBF 302E Database Systems (Fall 
 
 ## Repository layout
 
-| Path                 | Contents                                                                                                          |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `docs/`              | Milestone 2 report and the ER diagram (`PawConnect_ER.drawio`, opens in [diagrams.net](https://app.diagrams.net)) |
-| `sql/`               | Database schema, described in [sql/README.md](sql/README.md)                                                      |
-| `docker-compose.yml` | MySQL 8 database for development                                                                                  |
-| `.env.example`       | Template for the database settings                                                                                |
-| `app.py`             | Flask welcome and database health endpoints                                                                       |
-| `db.py`              | Reusable MySQL connection function                                                                                |
+| Path                 | Contents                                                                                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/`              | Milestone 2 report and the ER diagram: `PawConnect_ER.pdf`, and its source `PawConnect_ER.drawio` (opens in [diagrams.net](https://app.diagrams.net)) |
+| `sql/`               | Database schema, described in [sql/README.md](sql/README.md)                                                                                          |
+| `docker-compose.yml` | MySQL 8 database for development                                                                                                                      |
+| `.env.example`       | Template for the database settings                                                                                                                    |
+| `app.py`             | Flask welcome and database health endpoints                                                                                                           |
+| `db.py`              | Reusable MySQL connection function                                                                                                                    |
+| `scripts/`           | `import_rover.py`, which builds the database from the Rover CSVs                                                                                      |
+| `data/rover/`        | The six Rover CSVs that `import_rover.py` reads                                                                                                       |
 
 ## Getting started
 
@@ -57,24 +59,32 @@ You need Python 3 and access to an existing, populated PawConnect MySQL 8 databa
 
 The database settings are the ones in `.env.example`: host `127.0.0.1`, port `3308`, and `pawconnect` as the database name, user, and password.
 
-## Demo sample data
+## Loading the Rover data
 
-Place the original Rover CSVs in `data/rover/data/`, or pass their directory with `--rover-dir`. That checkout is Git-ignored. With the project dependencies installed, run:
+The database is built from the [Rover Analytics Assessment dataset](https://github.com/Booleans/rover-analytics-assessment). The six CSVs that the import reads are committed in `data/rover/`, so a fresh clone needs no download. With the database running and the project dependencies installed, run from the repository root:
 
-```text
-python scripts/generate_sample_data.py --seed 302 --reference-date 2026-12-03
+```powershell
+.\.venv\Scripts\python scripts/import_rover.py
 ```
 
-The generator validates the sample and writes `sql/seed/sample_data.sql` using the demo reference date in place of Rover's 2018-08-02 snapshot. The seed and reference date reproduce the selected rows and generated attributes. Werkzeug uses fresh salts for password hashes on each run. Demo accounts use `owner-<id>@example.test`, `sitter-<id>@example.test`, or `admin@example.test` with the development-only password `PawConnectDemo302!`.
+| Table           | Rows    | Source                                                                    |
+| --------------- | ------- | ------------------------------------------------------------------------- |
+| User            | 64,394  | Every Rover person, plus one administrator                                |
+| Pet             | 77,730  | Every Rover pet                                                           |
+| SitterProfile   | 12,600  | Every person who offers a service                                         |
+| ServiceCategory | 5       | Boarding, Day Care, and Dog Walking from Rover, plus two admin categories |
+| SitterService   | 21,398  | Every Rover service                                                       |
+| Availability    | 134,283 | One slot per stretch of requests, plus five future openings per sitter    |
+| Booking         | 80,180  | Every Rover request                                                       |
+| BookingPet      | 120,188 | Every request–pet link                                                    |
+| Review          | 20,559  | Owner reviews of completed bookings                                       |
+| Payment         | 32,205  | Accepted, completed, and cancelled-after-acceptance bookings              |
 
-Initialize a fresh, empty MySQL 8 database with all ten tables in the order listed in [the schema README](sql/README.md). **The current checkout has six placeholder schema files.** Loading is blocked until `SitterProfile`, `ServiceCategory`, `Booking`, `BookingPet`, `Review`, and `Payment` have their Section 6 definitions. Once the schema is complete, start the MySQL client from the repository root, select the empty database, and run:
+Conversion rules:
 
-```sql
-SOURCE sql/seed/sample_data.sql
-```
-
-Run the seed once. A second load may fail with duplicate-key errors.
-
-The cohort follows Rover booking, sitter, owner, and pet links. It preserves source IDs, prices, totals, and owner ratings. Dog weights are converted from pounds to kilograms. Boarding, Day Care, and Dog Walking preserve Rover's offerings and use per-night, per-day, and per-visit rates respectively. Pet Sitting and Drop-in Visit are admin categories without offers. Reviews use generated timestamps because Rover provides none. The generator covers every booking with a sitter slot, merges overlapping slots, and adds five future openings per sitter. Same-day bookings, if present in the input, start at noon and last 24 hours for boarding, eight hours for day care, or one hour for walking. Rover messages and test segmentation are outside the seed's scope.
-
-The generator reports excluded reviews, conflicting confirmations, and any increases in service capacity. The sample adds an administrator, a cancellation before acceptance without a payment, and an unbooked pet when needed for the pet-history query. The SQL header records the transformations for each generated sample.
+- Source IDs, names, prices, booking totals, and owner ratings are preserved. Dog weights are converted from pounds to kilograms.
+- People who offer a service become sitters; everyone else is a pet owner. Accounts use `owner-<id>@example.test`, `sitter-<id>@example.test`, or `admin@example.test` with the development-only password `PawConnectDemo302!`.
+- Dates are shifted so that Rover's 2018-08-02 snapshot becomes 2026-12-03 (`--reference-date`). Bookings start and end at noon.
+- A booking's status comes from Rover's `booked_at` and `cancelled_at`. Confirmations are resolved in the order they were booked: a later one that overlaps an earlier one of the same sitter or the same pet is imported as rejected (NFR-04).
+- Reviews written by sitters, and reviews of bookings that are not completed, are skipped. A service's `max_pets` is raised when one of its requests has more pets.
+- Sitter locations, bios, and experience are generated (`--seed`), because Rover has none. Rover messages and test segmentation are not imported.
