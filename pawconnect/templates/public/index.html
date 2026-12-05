@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block body_class %}page-home{% endblock %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-text">
+    <p class="eyebrow">{{ icon("shield-check", 18) }} Reviewed sitters in your district</p>
+    <h1 id="hero-title">Trusted care for your pet, close to home</h1>
+    <p class="lead">Find pet sitters and dog walkers near you, compare their prices and reviews, and book in a few clicks.</p>
+    <div class="cluster">
+      {%- if has_endpoint("public.search") %}
+      <a class="btn btn-accent btn-lg" href="{{ url_for('public.search') }}">{{ icon("search", 20) }}Find a sitter</a>
+      {%- elif not current_user %}
+      <a class="btn btn-accent btn-lg" href="{{ url_for('auth.register') }}">Get started</a>
+      {%- endif %}
+      {%- if not current_user %}
+      <a class="btn btn-ghost btn-lg" href="{{ url_for('auth.register', role='sitter') }}">{{ icon("heart-handshake", 20) }}Become a sitter</a>
+      {%- endif %}
+    </div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <span class="hero-bubble">{{ icon("paw-print", 120) }}</span>
+  </div>
+</section>
+
+<section class="how" aria-labelledby="how-title">
+  <h2 id="how-title">How it works</h2>
+  <ol class="steps">
+    <li class="card step">
+      <span class="step-icon">{{ icon("search", 24) }}</span>
+      <h3>Search</h3>
+      <p>Filter sitters by city, district, service and price.</p>
+    </li>
+    <li class="card step">
+      <span class="step-icon">{{ icon("calendar-check", 24) }}</span>
+      <h3>Book</h3>
+      <p>Pick your pets and dates. The sitter accepts or declines your request.</p>
+    </li>
+    <li class="card step">
+      <span class="step-icon">{{ icon("star", 24) }}</span>
+      <h3>Review</h3>
+      <p>After the stay, rate your sitter to help other owners choose.</p>
+    </li>
+  </ol>
+</section>
+{% endblock %}

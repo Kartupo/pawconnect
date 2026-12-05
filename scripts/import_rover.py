@@ -34,7 +34,7 @@ from werkzeug.security import generate_password_hash
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from db import get_db_connection  # noqa: E402
+from pawconnect.db import get_db_connection  # noqa: E402
 
 SNAPSHOT = date(2018, 8, 2)
 DEMO_PASSWORD = "PawConnectDemo302!"
