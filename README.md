@@ -17,6 +17,8 @@ This is the term project of team PawConnect for BBF 302E Database Systems (Fall 
 
 - MySQL 8 with the InnoDB engine
 - Flask with raw SQL via `mysql-connector-python`
+- Jinja templates, one plain CSS file and a little vanilla JavaScript (no build step)
+- Flask sessions with `werkzeug` password hashes, and CSRF protection from Flask-WTF
 - `.env` configuration with `python-dotenv`
 
 ## Repository layout
@@ -27,8 +29,8 @@ This is the term project of team PawConnect for BBF 302E Database Systems (Fall 
 | `sql/`               | Database schema, described in [sql/README.md](sql/README.md)                                                                                          |
 | `docker-compose.yml` | MySQL 8 database for development                                                                                                                      |
 | `.env.example`       | Template for the database settings                                                                                                                    |
-| `app.py`             | Flask welcome and database health endpoints                                                                                                           |
-| `db.py`              | Reusable MySQL connection function                                                                                                                    |
+| `app.py`             | Entry point: creates the Flask app |
+| `pawconnect/`        | The web app: blueprints, templates, static files and auth helpers (see [Web app](#web-app)) |
 | `scripts/`           | `import_rover.py`, which builds the database from the Rover CSVs                                                                                      |
 | `data/rover/`        | The six Rover CSVs that `import_rover.py` reads                                                                                                       |
 
@@ -59,6 +61,14 @@ You need Python 3 and access to an existing, populated PawConnect MySQL 8 databa
 
 The database settings are the ones in `.env.example`: host `127.0.0.1`, port `3308`, and `pawconnect` as the database name, user, and password.
 
+4. Set `SECRET_KEY` in `.env` (the command to generate one is in `.env.example`).
+
+5. Start the web app and open http://127.0.0.1:5000:
+
+   ```powershell
+   .\.venv\Scripts\flask --app app run --debug
+   ```
+
 ## Loading the Rover data
 
 The database is built from the [Rover Analytics Assessment dataset](https://github.com/Booleans/rover-analytics-assessment). The six CSVs that the import reads are committed in `data/rover/`, so a fresh clone needs no download. With the database running and the project dependencies installed, run from the repository root:
@@ -88,3 +98,17 @@ Conversion rules:
 - A booking's status comes from Rover's `booked_at` and `cancelled_at`. Confirmations are resolved in the order they were booked: a later one that overlaps an earlier one of the same sitter or the same pet is imported as rejected (NFR-04).
 - Reviews written by sitters, and reviews of bookings that are not completed, are skipped. A service's `max_pets` is raised when one of its requests has more pets.
 - Sitter locations, bios, and experience are generated (`--seed`), because Rover has none. Rover messages and test segmentation are not imported.
+
+## Web app
+
+The app in `pawconnect/` has five areas, one per blueprint:
+
+| Area   | URL prefix | Who can open it             |
+| ------ | ---------- | --------------------------- |
+| public | `/`        | Everyone                    |
+| auth   | `/`        | Register and log in: guests |
+| owner  | `/owner`   | Logged-in pet owners        |
+| sitter | `/sitter`  | Logged-in pet sitters       |
+| admin  | `/admin`   | Logged-in admins            |
+
+Log in with any demo account from the import, for example `admin@example.test` with the password `PawConnectDemo302!`.

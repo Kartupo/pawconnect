@@ -1,0 +1,102 @@
+{#- Shared form and page components. Import what you need:
+    {% from "_macros.html" import field, password_field, csrf_field, page_header, empty_state, error_summary %} -#}
+{%- from "_icons.html" import icon -%}
+
+{#- Every POST form needs this, or Flask-WTF rejects it with "This form has expired". -#}
+{%- macro csrf_field() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro -%}
+
+{#- Flash messages after a redirect: flash("Saved.", "success" | "error" | "info"). -#}
+{%- macro flashes() -%}
+{%- with messages = get_flashed_messages(with_categories=true) -%}
+{%- if messages %}
+<div class="flash-stack" role="status">
+  {%- for category, message in messages %}
+  {%- set kind = category if category in ("success", "error", "info") else "info" %}
+  <div class="flash flash-{{ kind }}">
+    {{ icon({"success": "circle-check", "error": "circle-alert", "info": "info"}[kind]) }}
+    <p>{{ message }}</p>
+  </div>
+  {%- endfor %}
+</div>
+{%- endif %}
+{%- endwith -%}
+{%- endmacro -%}
+
+{#- A labelled input. Keeps the submitted value and shows its error under the field.
+    field("email", "Email", type="email", value=values.email, error=errors.email, autocomplete="email") -#}
+{%- macro field(name, label, type="text", value="", error=None, help=None, required=true, autocomplete=None, optional_label=true) -%}
+{%- set described = [] -%}
+{%- if help %}{% set _ = described.append(name ~ "-help") %}{% endif -%}
+{%- if error %}{% set _ = described.append(name ~ "-error") %}{% endif -%}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }}{% if not required and optional_label %} <span class="optional">(optional)</span>{% endif %}</label>
+  {%- if help %}<p class="field-help" id="{{ name }}-help">{{ help }}</p>{% endif %}
+  <input class="input" id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value or '' }}"
+    {%- if required %} required{% endif %}
+    {%- if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}
+    {%- if described %} aria-describedby="{{ described|join(' ') }}"{% endif %}
+    {%- if error %} aria-invalid="true"{% endif %}
+    {{- kwargs|xmlattr }}>
+  {%- if error %}<p class="field-error" id="{{ name }}-error">{{ icon("circle-alert", 16) }}<span>{{ error }}</span></p>{% endif %}
+</div>
+{%- endmacro -%}
+
+{#- Password input with a show/hide button. Paste and password managers are allowed. -#}
+{%- macro password_field(name, label, error=None, help=None, autocomplete="current-password") -%}
+{%- set described = [] -%}
+{%- if help %}{% set _ = described.append(name ~ "-help") %}{% endif -%}
+{%- if error %}{% set _ = described.append(name ~ "-error") %}{% endif -%}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }}</label>
+  {%- if help %}<p class="field-help" id="{{ name }}-help">{{ help }}</p>{% endif %}
+  <div class="password-wrap">
+    <input class="input" id="{{ name }}" name="{{ name }}" type="password" required autocomplete="{{ autocomplete }}"
+      {%- if described %} aria-describedby="{{ described|join(' ') }}"{% endif %}
+      {%- if error %} aria-invalid="true"{% endif %}
+      {{- kwargs|xmlattr }}>
+    <button class="password-toggle" type="button" data-password-toggle="{{ name }}" aria-label="Show password" aria-pressed="false" hidden>
+      <span class="when-hidden">{{ icon("eye", 20) }}</span><span class="when-shown">{{ icon("eye-off", 20) }}</span>
+    </button>
+  </div>
+  {%- if error %}<p class="field-error" id="{{ name }}-error">{{ icon("circle-alert", 16) }}<span>{{ error }}</span></p>{% endif %}
+</div>
+{%- endmacro -%}
+
+{#- Shown at the top of a form after a failed submit; links to each invalid field.
+    labels maps field name -> label, in form order. -#}
+{%- macro error_summary(errors, labels) -%}
+{%- if errors %}
+<div class="error-summary" role="alert" tabindex="-1" aria-labelledby="error-summary-title" data-error-summary>
+  <h2 id="error-summary-title">{{ icon("circle-alert") }} Please fix {{ "this" if errors|length == 1 else "these" }} to continue</h2>
+  <ul>
+    {%- for name in labels if errors[name] %}
+    <li><a href="#{{ name }}">{{ errors[name] }}</a></li>
+    {%- endfor %}
+  </ul>
+</div>
+{%- endif %}
+{%- endmacro -%}
+
+{#- Title row for logged-in pages. Put the page's main action in the call block:
+    {% call page_header("My pets", "Pets you can book care for.") %}<a class="btn btn-accent" ...>Add a pet</a>{% endcall %} -#}
+{%- macro page_header(title, description=None) -%}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    {%- if description %}<p class="page-description">{{ description }}</p>{% endif %}
+  </div>
+  {%- if caller %}<div class="page-actions">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro -%}
+
+{#- Never leave a list blank: say why it is empty and what to do next. -#}
+{%- macro empty_state(icon_name, title, message, action_url=None, action_label=None) -%}
+<div class="empty-state">
+  <span class="empty-icon">{{ icon(icon_name, 32) }}</span>
+  <h2>{{ title }}</h2>
+  <p>{{ message }}</p>
+  {%- if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</div>
+{%- endmacro -%}
