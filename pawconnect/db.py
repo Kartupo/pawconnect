@@ -88,6 +88,8 @@ def execute(sql, params=()):
 def transaction():
     """Yield a dictionary cursor inside one transaction; commit on success, roll back on any error."""
     connection = get_db()
+    if connection.in_transaction:
+        connection.commit()
     connection.start_transaction()
     try:
         with connection.cursor(dictionary=True) as cursor:
