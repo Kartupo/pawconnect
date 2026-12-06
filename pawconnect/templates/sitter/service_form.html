@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, field, select_field, textarea_field, csrf_field, error_summary %}
+{% from "_icons.html" import icon %}
+{% set editing = service is not none %}
+{% block title %}{{ "Edit " ~ service.category_name if editing else "Add a service" }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('sitter.services') }}">{{ icon("arrow-left", 18) }}My services</a>
+{{ page_header("Edit " ~ service.category_name if editing else "Add a service",
+     "Changes apply to new bookings. Existing bookings keep the price they were made with." if editing
+     else "Owners see this price, unit and pet limit when they search and book.") }}
+
+<section class="card form-card">
+  {{ error_summary(errors, ["category_id", "price", "price_unit", "max_pets", "description"]) }}
+  <form method="post" class="stack" novalidate data-submit-once>
+    {{ csrf_field() }}
+    {%- if editing %}
+    <dl class="summary-list">
+      <dt>Category</dt><dd>{{ service.category_name }}</dd>
+      <dt>Bookings</dt><dd>{{ service.booking_count }}</dd>
+    </dl>
+    {%- else %}
+    {%- set options = [] %}{% for c in categories %}{% set _ = options.append((c.category_id, c.name ~ (" (" ~ c.description ~ ")" if c.description else ""))) %}{% endfor %}
+    {{ select_field("category_id", "Service", options, value=values.category_id, error=errors.category_id,
+         placeholder="Choose a service", help="You can offer each kind of service once.") }}
+    {%- endif %}
+
+    <div class="grid-2">
+      {{ field("price", "Price", value=values.price, error=errors.price, inputmode="decimal", placeholder="25.00", maxlength=10) }}
+      {{ select_field("price_unit", "Charged", price_units.items() | list, value=values.price_unit, error=errors.price_unit) }}
+    </div>
+    {{ field("max_pets", "Maximum pets per booking", type="number", value=values.max_pets, error=errors.max_pets, min=1, max=10, step=1, inputmode="numeric", help="From 1 to 10.") }}
+    {{ textarea_field("description", "Description", value=values.description, error=errors.description,
+         help="What's included, for example walk length or feeding. Up to 500 characters.", maxlength=500) }}
+
+    <div class="form-actions">
+      <button class="btn btn-accent" type="submit" data-loading-text="Saving…">{{ icon("check", 18) }}{{ "Save changes" if editing else "Add service" }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('sitter.services') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
