@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, csrf_field %}
+{% from "_icons.html" import icon %}
+{% block title %}Delete slot{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('sitter.availability') }}">{{ icon("arrow-left", 18) }}Availability</a>
+{{ page_header("Delete this slot?") }}
+
+<section class="card form-card">
+  <dl class="summary-list">
+    <dt>Starts</dt><dd>{{ slot.start_at|local_datetime }}</dd>
+    <dt>Ends</dt><dd>{{ slot.end_at|local_datetime }}</dd>
+  </dl>
+
+  {%- if bookings %}
+  <div class="notice notice-warning" role="status">
+    {{ icon("lock", 20) }}
+    <div>
+      <p><strong>This slot can't be deleted because it has an accepted booking.</strong></p>
+      <ul>
+        {%- for b in bookings %}
+        <li>#{{ b.booking_id }} {{ b.category_name }} for {{ b.owner_first_name }}: {{ b.start_at|local_datetime }} to {{ b.end_at|local_datetime }}</li>
+        {%- endfor %}
+      </ul>
+      <p>The owner is counting on you for these times. You can still change the slot, as long as it keeps covering the booking.</p>
+    </div>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-primary" href="{{ url_for('sitter.availability_edit', availability_id=slot.availability_id) }}">{{ icon("pencil", 18) }}Edit slot instead</a>
+    <a class="btn btn-ghost" href="{{ url_for('sitter.availability') }}">Back to availability</a>
+  </div>
+  {%- else %}
+  {%- if slot.pending_count %}
+  <div class="notice notice-info">
+    {{ icon("info", 20) }}
+    <p>{{ slot.pending_count }} pending request{{ "s" if slot.pending_count > 1 else "" }} fall{{ "" if slot.pending_count > 1 else "s" }} in this slot. They stay in your requests, and you can still reject them there.</p>
+  </div>
+  {%- endif %}
+  <p>Owners will no longer be able to book you at these times.</p>
+  <form method="post" class="form-actions" data-submit-once>
+    {{ csrf_field() }}
+    <button class="btn btn-danger" type="submit" data-loading-text="Deleting…">{{ icon("trash-2", 18) }}Delete slot</button>
+    <a class="btn btn-ghost" href="{{ url_for('sitter.availability') }}">Cancel</a>
+  </form>
+  {%- endif %}
+</section>
+{% endblock %}

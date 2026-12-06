@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, csrf_field %}
+{% from "_icons.html" import icon %}
+{% block title %}Delete {{ service.category_name }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('sitter.services') }}">{{ icon("arrow-left", 18) }}My services</a>
+{{ page_header("Delete " ~ service.category_name ~ "?") }}
+
+<section class="card form-card">
+  <dl class="summary-list">
+    <dt>Price</dt><dd>{{ "%.2f"|format(service.price) }} {{ price_units[service.price_unit] }}</dd>
+    <dt>Max pets</dt><dd>{{ service.max_pets }}</dd>
+    <dt>Bookings</dt><dd>{{ service.booking_count }}</dd>
+  </dl>
+
+  {%- if service.booking_count %}
+  <div class="notice notice-warning" role="status">
+    {{ icon("lock", 20) }}
+    <div>
+      <p><strong>This service can't be deleted because it has {{ service.booking_count }} booking{{ "" if service.booking_count == 1 else "s" }}.</strong></p>
+      <p>Bookings keep their history, so the service has to stay. {% if service.is_active %}Pause it instead: it disappears from search and gets no new bookings.{% else %}It is already paused, so owners can't find or book it.{% endif %}</p>
+    </div>
+  </div>
+  <div class="form-actions">
+    {%- if service.is_active %}
+    <form method="post" action="{{ url_for('sitter.services_toggle', service_id=service.service_id) }}">
+      {{ csrf_field() }}
+      <input type="hidden" name="is_active" value="0">
+      <button class="btn btn-primary" type="submit">{{ icon("pause", 18) }}Pause service</button>
+    </form>
+    {%- endif %}
+    <a class="btn btn-ghost" href="{{ url_for('sitter.services') }}">Back to my services</a>
+  </div>
+  {%- else %}
+  <p>This removes the service for good. Owners will no longer see it. You can add it again later.</p>
+  <form method="post" class="form-actions" data-submit-once>
+    {{ csrf_field() }}
+    <button class="btn btn-danger" type="submit" data-loading-text="Deleting…">{{ icon("trash-2", 18) }}Delete service</button>
+    <a class="btn btn-ghost" href="{{ url_for('sitter.services') }}">Cancel</a>
+  </form>
+  {%- endif %}
+</section>
+{% endblock %}

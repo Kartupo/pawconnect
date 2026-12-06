@@ -93,7 +93,7 @@ The database is built from the [Rover Analytics Assessment dataset](https://gith
 Conversion rules:
 
 - Source IDs, names, prices, booking totals, and owner ratings are preserved. Dog weights are converted from pounds to kilograms.
-- People who offer a service become sitters; everyone else is a pet owner. Accounts use `owner-<id>@example.test`, `sitter-<id>@example.test`, or `admin@example.test` with the development-only password `PawConnectDemo302!`.
+- People who offer a service become sitters; everyone else is a pet owner. Roles are exclusive: every account has exactly one role (owner, sitter, or admin), so a sitter can't own pets or book, and an owner can't offer services. Accounts use `owner-<id>@example.test`, `sitter-<id>@example.test`, or `admin@example.test` with the development-only password `PawConnectDemo302!`.
 - Dates are shifted so that Rover's 2018-08-02 snapshot becomes 2026-12-03 (`--reference-date`). Bookings start and end at noon.
 - A booking's status comes from Rover's `booked_at` and `cancelled_at`. Confirmations are resolved in the order they were booked: a later one that overlaps an earlier one of the same sitter or the same pet is imported as rejected (NFR-04).
 - Reviews written by sitters, and reviews of bookings that are not completed, are skipped. A service's `max_pets` is raised when one of its requests has more pets.

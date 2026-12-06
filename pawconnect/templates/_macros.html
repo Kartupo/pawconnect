@@ -100,3 +100,48 @@
   {%- if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
 </div>
 {%- endmacro -%}
+
+{#- A labelled <select>. options is a list of (value, label) pairs; values are compared as strings.
+    select_field("price_unit", "Price unit", [("per_hour", "per hour"), ...], value=values.price_unit, error=errors.price_unit) -#}
+{%- macro select_field(name, label, options, value="", error=None, help=None, placeholder=None, required=true) -%}
+{%- set described = [] -%}
+{%- if help %}{% set _ = described.append(name ~ "-help") %}{% endif -%}
+{%- if error %}{% set _ = described.append(name ~ "-error") %}{% endif -%}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }}{% if not required %} <span class="optional">(optional)</span>{% endif %}</label>
+  {%- if help %}<p class="field-help" id="{{ name }}-help">{{ help }}</p>{% endif %}
+  <select class="input" id="{{ name }}" name="{{ name }}"
+    {%- if required %} required{% endif %}
+    {%- if described %} aria-describedby="{{ described|join(' ') }}"{% endif %}
+    {%- if error %} aria-invalid="true"{% endif %}>
+    {%- if placeholder %}<option value="">{{ placeholder }}</option>{% endif %}
+    {%- for option_value, option_label in options %}
+    <option value="{{ option_value }}"{% if option_value|string == value|string %} selected{% endif %}>{{ option_label }}</option>
+    {%- endfor %}
+  </select>
+  {%- if error %}<p class="field-error" id="{{ name }}-error">{{ icon("circle-alert", 16) }}<span>{{ error }}</span></p>{% endif %}
+</div>
+{%- endmacro -%}
+
+{#- A labelled <textarea>, same behaviour as field(). -#}
+{%- macro textarea_field(name, label, value="", error=None, help=None, required=false, rows=4) -%}
+{%- set described = [] -%}
+{%- if help %}{% set _ = described.append(name ~ "-help") %}{% endif -%}
+{%- if error %}{% set _ = described.append(name ~ "-error") %}{% endif -%}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }}{% if not required %} <span class="optional">(optional)</span>{% endif %}</label>
+  {%- if help %}<p class="field-help" id="{{ name }}-help">{{ help }}</p>{% endif %}
+  <textarea class="input" id="{{ name }}" name="{{ name }}" rows="{{ rows }}"
+    {%- if required %} required{% endif %}
+    {%- if described %} aria-describedby="{{ described|join(' ') }}"{% endif %}
+    {%- if error %} aria-invalid="true"{% endif %}
+    {{- kwargs|xmlattr }}>{{ value or '' }}</textarea>
+  {%- if error %}<p class="field-error" id="{{ name }}-error">{{ icon("circle-alert", 16) }}<span>{{ error }}</span></p>{% endif %}
+</div>
+{%- endmacro -%}
+
+{#- Status shown with colour, icon and text, never colour alone.
+    badge("Active", "success", "circle-check") ; kinds: success, warning, danger, neutral, info -#}
+{%- macro badge(text, kind="neutral", icon_name=None) -%}
+<span class="badge badge-{{ kind }}">{% if icon_name %}{{ icon(icon_name, 14) }}{% endif %}{{ text }}</span>
+{%- endmacro -%}

@@ -5,8 +5,7 @@ import secrets
 
 from flask import Flask, render_template
 from flask_wtf.csrf import CSRFError, CSRFProtect
-
-from . import auth_utils, db, nav
+from . import auth_utils, db, local_time, nav
 
 
 csrf = CSRFProtect()
@@ -24,7 +23,6 @@ def create_app(test_config=None):
         SECRET_KEY=secret_key,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        # Every POST form must carry {{ csrf_token() }}; see templates/_macros.html.
         WTF_CSRF_TIME_LIMIT=None,
     )
     if test_config:
@@ -34,6 +32,7 @@ def create_app(test_config=None):
     db.init_app(app)
     auth_utils.init_app(app)
     nav.init_app(app)
+    local_time.init_app(app)
 
     from .blueprints import admin, auth, owner, public, sitter
 
