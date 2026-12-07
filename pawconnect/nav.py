@@ -17,6 +17,7 @@ NAV = {
         ("Find a sitter", "public.search", "search"),
         ("My pets", "owner.pets", "paw-print"),
         ("My bookings", "owner.bookings", "calendar"),
+        ("My account", "auth.account", "user"),
     ],
     "sitter": [
         ("Dashboard", "sitter.dashboard", "layout-dashboard"),
@@ -24,6 +25,7 @@ NAV = {
         ("Services", "sitter.services", "heart-handshake"),
         ("Availability", "sitter.availability", "calendar"),
         ("Payments", "sitter.payments", "wallet"),
+        ("My account", "auth.account", "user"),
     ],
     "admin": [
         ("Dashboard", "admin.dashboard", "layout-dashboard"),

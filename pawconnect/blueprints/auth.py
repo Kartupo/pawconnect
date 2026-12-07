@@ -7,8 +7,8 @@ from mysql.connector import errorcode
 from mysql.connector.errors import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from ..auth_utils import guest_only, home_for, is_safe_next, log_in, login_required
-from ..db import execute, query_one
+from ..auth_utils import guest_only, home_for, is_safe_next, log_in, login_required, role_required
+from ..db import execute, query_one, transaction
 
 
 bp = Blueprint("auth", __name__)
@@ -20,15 +20,13 @@ PASSWORD_MIN_LENGTH = 8
 DUMMY_HASH = generate_password_hash("not-a-real-password")
 
 
-def validate_registration(form):
+def validate_profile(form):
     values = {
         "first_name": form.get("first_name", "").strip(),
         "last_name": form.get("last_name", "").strip(),
         "email": form.get("email", "").strip().lower(),
         "phone": form.get("phone", "").strip(),
-        "role": form.get("role", ""),
     }
-    password = form.get("password", "")
     errors = {}
 
     for field, label in (("first_name", "first name"), ("last_name", "last name")):
@@ -42,9 +40,17 @@ def validate_registration(form):
     elif len(values["email"]) > 255 or not EMAIL_PATTERN.match(values["email"]):
         errors["email"] = "Enter an email address like name@example.com."
 
-    if values["phone"] and not PHONE_PATTERN.match(values["phone"]):
-        errors["phone"] = "Enter a phone number with 7 to 20 digits, for example +90 555 123 45 67."
+    phone = values["phone"]
+    if phone and (len(phone) > 20 or not PHONE_PATTERN.fullmatch(phone) or sum(c.isdigit() for c in phone) < 7):
+        errors["phone"] = "Use at least 7 digits and at most 20 characters, for example +90 555 123 45 67."
 
+    return values, errors
+
+
+def validate_registration(form):
+    values, errors = validate_profile(form)
+    values["role"] = form.get("role", "")
+    password = form.get("password", "")
     if len(password) < PASSWORD_MIN_LENGTH:
         errors["password"] = f"Use at least {PASSWORD_MIN_LENGTH} characters."
     elif len(password) > 128:
@@ -137,3 +143,64 @@ def logout():
     session.clear()
     flash("You have been logged out.", "info")
     return redirect(url_for("public.index"))
+
+
+@bp.route("/account", methods=["GET", "POST"])
+@role_required("owner", "sitter")
+def account():
+    user_id = g.user["user_id"]
+    errors = {}
+    if request.method == "GET":
+        values = query_one(
+            "SELECT first_name, last_name, email, phone FROM `User` WHERE user_id = %s",
+            (user_id,),
+        )
+        if values is None:
+            return redirect(url_for("auth.login"))
+    else:
+        values, errors = validate_profile(request.form)
+        new_password = request.form.get("new_password", "")
+        if new_password and not PASSWORD_MIN_LENGTH <= len(new_password) <= 128:
+            errors["new_password"] = f"Use {PASSWORD_MIN_LENGTH} to 128 characters."
+
+        if not errors:
+            profile = (values["first_name"], values["last_name"], values["email"], values["phone"] or None)
+            try:
+                with transaction() as cursor:
+                    cursor.execute(
+                        "SELECT password_hash FROM `User` WHERE user_id = %s AND is_active = TRUE FOR UPDATE",
+                        (user_id,),
+                    )
+                    user = cursor.fetchone()
+                    if user is None:
+                        return redirect(url_for("auth.login"))
+                    if new_password:
+                        current_password = request.form.get("current_password", "")
+                        if not check_password_hash(user["password_hash"], current_password):
+                            errors["current_password"] = "Enter your correct current password."
+                        else:
+                            cursor.execute(
+                                """
+                                UPDATE `User` SET first_name = %s, last_name = %s, email = %s, phone = %s,
+                                    password_hash = %s
+                                WHERE user_id = %s
+                                """,
+                                (*profile, generate_password_hash(new_password), user_id),
+                            )
+                    else:
+                        cursor.execute(
+                            """
+                            UPDATE `User` SET first_name = %s, last_name = %s, email = %s, phone = %s
+                            WHERE user_id = %s
+                            """,
+                            (*profile, user_id),
+                        )
+            except IntegrityError as error:
+                if error.errno != errorcode.ER_DUP_ENTRY:
+                    raise
+                errors["email"] = "An account with this email already exists."
+            if not errors:
+                flash("Account updated.", "success")
+                return redirect(url_for("auth.account"))
+
+    return render_template("auth/account.html", values=values, errors=errors), 422 if errors else 200

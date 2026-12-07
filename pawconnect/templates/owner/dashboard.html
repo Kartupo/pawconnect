@@ -1,17 +1,32 @@
 {% extends "base.html" %}
-{% from "_macros.html" import page_header, empty_state %}
-{% from "_icons.html" import icon %}
+{% from "_macros.html" import page_header, empty_state, badge %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-{{ page_header("Hi, " ~ current_user.first_name, "Manage your pets and bookings from here.") }}
-{%- set links = nav_items | rejectattr("active") | list %}
-{%- if links %}
-<ul class="link-grid">
-  {%- for item in links %}
-  <li><a class="card link-card" href="{{ item.url }}"><span class="link-icon">{{ icon(item.icon, 22) }}</span><span>{{ item.label }}</span>{{ icon("arrow-right", 18, "link-arrow") }}</a></li>
-  {%- endfor %}
-</ul>
-{%- else %}
-{{ empty_state("paw-print", "More pages are on the way", "This dashboard will fill in as the team adds pages. Every link here appears once its page exists.") }}
-{%- endif %}
+{% call page_header("Hi, " ~ current_user.first_name, "Completed booking statistics for your pets.") %}
+  <a class="btn btn-accent" href="{{ url_for('owner.pets') }}">Manage pets</a>
+  {% if has_endpoint('owner.bookings') %}
+  <a class="btn btn-ghost" href="{{ url_for('owner.bookings') }}">My bookings</a>
+  {% endif %}
+{% endcall %}
+{% if stats %}
+<div class="card table-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="sr-only">Completed bookings by pet</caption>
+      <thead><tr><th scope="col">Pet</th><th scope="col">Completed bookings</th><th scope="col">Most recent completion</th></tr></thead>
+      <tbody>
+        {% for pet in stats %}
+        <tr>
+          <th scope="row">{{ pet.name }} {% if not pet.is_active %}{{ badge("Inactive") }}{% endif %}</th>
+          <td>{{ pet.completed_bookings }}</td>
+          <td>{{ (pet.last_completed_booking | local_datetime) or "No completed bookings" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+{{ empty_state("paw-print", "No pets yet", "Add a pet to see its completed booking statistics here.", url_for("owner.pets_new"), "Add a pet") }}
+{% endif %}
 {% endblock %}

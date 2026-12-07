@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, csrf_field %}
+{% from "_icons.html" import icon %}
+{% block title %}Delete account{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.users') }}">{{ icon("arrow-left", 18) }}Users</a>
+{{ page_header("Delete " ~ user.first_name ~ " " ~ user.last_name ~ "?") }}
+<section class="card form-card">
+  <dl class="summary-list"><dt>Email</dt><dd>{{ user.email }}</dd><dt>Role</dt><dd>{{ user.role|capitalize }}</dd></dl>
+  {% if blocked %}
+  <div class="notice notice-warning">
+    {{ icon("lock", 20) }}
+    <p>Related records protect this account from deletion. {% if user.is_active %}Deactivate the account to block access and preserve its records.{% else %}The account is already inactive.{% endif %}</p>
+  </div>
+  <div class="form-actions">
+    {% if user.is_active %}
+    <form method="post" action="{{ url_for('admin.users_active', user_id=user.user_id) }}">
+      {{ csrf_field() }}
+      <input type="hidden" name="is_active" value="0">
+      <button class="btn btn-primary" type="submit">Deactivate account</button>
+    </form>
+    {% endif %}
+    <a class="btn btn-ghost" href="{{ url_for('admin.users') }}">Back to users</a>
+  </div>
+  {% else %}
+  <p>This permanently removes the account and its associated profiles and pets.</p>
+  <form method="post" class="form-actions" data-submit-once>
+    {{ csrf_field() }}
+    <button class="btn btn-danger" type="submit">Delete account</button>
+    <a class="btn btn-ghost" href="{{ url_for('admin.users') }}">Cancel</a>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
