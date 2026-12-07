@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, empty_state %}
+{% from "_icons.html" import icon %}
+{% block title %}My pets{% endblock %}
+{% block content %}
+{% call page_header("My pets") %}
+  <a class="btn btn-accent" href="{{ url_for('owner.pets_new') }}">{{ icon("plus", 18) }}Add a pet</a>
+{% endcall %}
+{% if pets %}
+<div class="card table-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="sr-only">Your active pets</caption>
+      <thead><tr><th scope="col">Pet</th><th scope="col">Details</th><th scope="col">Care</th><th scope="col">Actions</th></tr></thead>
+      <tbody>
+        {% for pet in pets %}
+        <tr>
+          <th scope="row"><span class="cell-title">{{ pet.name }}</span><span class="cell-sub">{{ pet.species }}</span></th>
+          <td>
+            {% if pet.gender %}<span class="cell-sub">{{ pet.gender|capitalize }}</span>{% endif %}
+            {% if pet.size %}<span class="cell-sub">{{ pet.size|capitalize }}</span>{% endif %}
+            {% if pet.weight_kg is not none %}<span class="cell-sub">{{ pet.weight_kg }} kg</span>{% endif %}
+            {% if pet.birth_date %}<span class="cell-sub">Born {{ pet.birth_date }}</span>{% endif %}
+          </td>
+          <td>
+            {% for field, label in care_fields.items() if pet[field] is not none %}
+            <span class="cell-sub">{{ label }}: {{ "Yes" if pet[field] else "No" }}</span>
+            {% endfor %}
+            {% if pet.description %}<span class="cell-sub">{{ pet.description|truncate(180) }}</span>{% endif %}
+          </td>
+          <td><div class="cluster">
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('owner.pets_edit', pet_id=pet.pet_id) }}" aria-label="Edit {{ pet.name }}">{{ icon("pencil", 16) }}Edit</a>
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('owner.pets_delete', pet_id=pet.pet_id) }}" aria-label="Remove {{ pet.name }}">{{ icon("trash-2", 16) }}Remove</a>
+          </div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+{{ empty_state("paw-print", "No active pets", "Add a profile for a pet you care for.") }}
+{% endif %}
+{% endblock %}

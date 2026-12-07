@@ -21,6 +21,14 @@ ORDER BY a.start_at;
 --
 
 --
+-- Q-01 (FR-03): completed booking statistics for a real owner with at least one pet.
+SET @q01_owner_id = (
+    SELECT p.owner_id FROM Pet p
+    JOIN User u ON u.user_id = p.owner_id
+    WHERE u.role = 'owner' AND u.is_active = TRUE
+    ORDER BY p.pet_id LIMIT 1
+);
+
 SELECT
     p.pet_id,
     p.name,
@@ -30,7 +38,7 @@ FROM Pet p
 LEFT JOIN BookingPet bp ON bp.pet_id = p.pet_id
 LEFT JOIN Booking b ON b.booking_id = bp.booking_id
     AND b.status = 'completed'
-WHERE p.owner_id = 1
+WHERE p.owner_id = @q01_owner_id
 GROUP BY p.pet_id, p.name
 ORDER BY p.pet_id;
 --
