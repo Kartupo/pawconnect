@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, csrf_field %}
+{% from "_icons.html" import icon %}
+{% block title %}Cancel booking #{{ booking.booking_id }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('owner.bookings_detail', booking_id=booking.booking_id) }}">{{ icon("arrow-left", 18) }}Booking #{{ booking.booking_id }}</a>
+{{ page_header("Cancel booking #" ~ booking.booking_id ~ "?") }}
+
+<section class="card form-card">
+  <dl class="summary-list">
+    <dt>Sitter</dt><dd>{{ booking.sitter_first_name }} {{ booking.sitter_last_name }} · {{ booking.category_name }}</dd>
+    <dt>Starts</dt><dd>{{ booking.start_at|local_datetime }}</dd>
+    <dt>Ends</dt><dd>{{ booking.end_at|local_datetime }}</dd>
+    <dt>Pets</dt><dd>{{ pets|map(attribute="name")|join(", ") }}</dd>
+    <dt>Total</dt><dd>{{ "%.2f"|format(booking.total_price) }}</dd>
+  </dl>
+
+  {%- if problem %}
+  <div class="notice notice-warning" role="status">{{ icon("lock", 20) }}<div><p><strong>{{ problem }}</strong></p></div></div>
+  <div class="form-actions"><a class="btn btn-ghost" href="{{ url_for('owner.bookings_detail', booking_id=booking.booking_id) }}">Back to the booking</a></div>
+  {%- else %}
+  <p>The booking stays in your history as cancelled{% if booking.status == "accepted" %}, and its pending payment is cancelled too{% endif %}. This can't be undone.</p>
+  <form method="post" class="form-actions" data-submit-once>
+    {{ csrf_field() }}
+    <button class="btn btn-danger" type="submit" data-loading-text="Cancelling…">{{ icon("x", 18) }}Cancel booking</button>
+    <a class="btn btn-ghost" href="{{ url_for('owner.bookings_detail', booking_id=booking.booking_id) }}">Keep it</a>
+  </form>
+  {%- endif %}
+</section>
+{% endblock %}
