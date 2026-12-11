@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, empty_state %}
+{% from "_icons.html" import icon %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{{ page_header("Hi, " ~ current_user.first_name, "Manage your requests, services and availability from here.") }}
+{%- set links = nav_items | rejectattr("active") | list %}
+{%- if links %}
+<ul class="link-grid">
+  {%- for item in links %}
+  <li><a class="card link-card" href="{{ item.url }}"><span class="link-icon">{{ icon(item.icon, 22) }}</span><span>{{ item.label }}</span>{{ icon("arrow-right", 18, "link-arrow") }}</a></li>
+  {%- endfor %}
+</ul>
+{%- else %}
+{{ empty_state("paw-print", "More pages are on the way", "This dashboard will fill in as the team adds pages. Every link here appears once its page exists.") }}
+{%- endif %}
+{% endblock %}

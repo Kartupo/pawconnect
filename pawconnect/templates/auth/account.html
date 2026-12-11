@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, csrf_field, error_summary, field %}
+{% block title %}My account{% endblock %}
+{% block content %}
+{{ page_header("My account") }}
+<section class="card form-card">
+  {{ error_summary(errors, ["first_name", "last_name", "email", "phone", "current_password", "new_password"]) }}
+  <form method="post" class="stack" novalidate data-submit-once>
+    {{ csrf_field() }}
+    <div class="grid-2">
+      {{ field("first_name", "First name", value=values.first_name, error=errors.first_name, autocomplete="given-name", maxlength=50) }}
+      {{ field("last_name", "Last name", value=values.last_name, error=errors.last_name, autocomplete="family-name", maxlength=50) }}
+    </div>
+    {{ field("email", "Email address", type="email", value=values.email, error=errors.email, autocomplete="email", maxlength=255) }}
+    {{ field("phone", "Phone number", type="tel", value=values.phone, error=errors.phone, required=false, autocomplete="tel", maxlength=20) }}
+    <h2>Change password</h2>
+    <p>Leave both password fields blank to keep your current password.</p>
+    {{ field("current_password", "Current password", type="password", error=errors.current_password, required=false, autocomplete="current-password") }}
+    {{ field("new_password", "New password", type="password", error=errors.new_password, required=false, autocomplete="new-password", minlength=8, maxlength=128) }}
+    <div class="form-actions"><button class="btn btn-accent" type="submit" data-loading-text="Saving…">Save changes</button></div>
+  </form>
+</section>
+{% endblock %}
+

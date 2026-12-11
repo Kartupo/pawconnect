@@ -1,0 +1,55 @@
+{#- Booking pieces shared by the owner and sitter pages.
+    {% from "_booking.html" import status_badge, booking_summary, pet_cards %} -#}
+{%- from "_macros.html" import badge -%}
+{%- from "_icons.html" import icon -%}
+
+{#- Status with colour, icon and text. A pending request whose start has passed shows "No answer". -#}
+{%- macro status_badge(booking, now) -%}
+{%- set label, kind, icon_name = booking_badges[booking_status(booking, now)] -%}
+{{ badge(label, kind, icon_name) }}
+{%- endmacro -%}
+
+{%- macro payment_badge(status) -%}
+{%- if status == "Paid" %}{{ badge("Paid", "success", "wallet") }}
+{%- elif status == "Pending" %}{{ badge("Payment pending", "warning", "wallet") }}
+{%- elif status == "Cancelled" %}{{ badge("Payment cancelled", "neutral", "wallet") }}
+{%- endif -%}
+{%- endmacro -%}
+
+{#- When, what and how much: the same rows on every booking page. -#}
+{%- macro booking_summary(booking, units, now) -%}
+<dl class="summary-list">
+  <dt>Status</dt><dd><span class="cluster">{{ status_badge(booking, now) }}{{ payment_badge(booking.payment_status) }}</span></dd>
+  <dt>Service</dt><dd>{{ booking.category_name }}</dd>
+  <dt>Starts</dt><dd>{{ booking.start_at|local_datetime }}</dd>
+  <dt>Ends</dt><dd>{{ booking.end_at|local_datetime }}</dd>
+  <dt>Total</dt><dd><strong>{{ "%.2f"|format(booking.total_price) }}</strong> <span class="muted">for {{ units }}, price at booking time</span></dd>
+  {%- if booking.special_instructions %}
+  <dt>Instructions</dt><dd>{{ booking.special_instructions }}</dd>
+  {%- endif %}
+  <dt>Requested</dt><dd>{{ booking.created_at|local_datetime }}</dd>
+  {%- if caller %}{{ caller() }}{% endif %}
+</dl>
+{%- endmacro -%}
+
+{%- macro pet_cards(pets) -%}
+<ul class="slot-list">
+  {%- for pet in pets %}
+  <li class="card slot">
+    <div class="slot-when">
+      <span class="slot-icon">{{ icon("paw-print", 20) }}</span>
+      <div>
+        <div class="slot-time">{{ pet.name }}{% if not pet.is_active %} <span class="muted">(removed by owner)</span>{% endif %}</div>
+        <div class="muted">
+          {{- pet.species }}{% if pet.size %} · {{ pet.size|capitalize }}{% endif %}{% if pet.weight_kg is not none %} · {{ pet.weight_kg }} kg{% endif %}
+          {%- if pet.good_with_dogs is not none %} · {{ "Good" if pet.good_with_dogs else "Not good" }} with dogs{% endif %}
+          {%- if pet.good_with_cats is not none %} · {{ "Good" if pet.good_with_cats else "Not good" }} with cats{% endif %}
+          {%- if pet.is_house_trained is not none %} · {{ "House trained" if pet.is_house_trained else "Not house trained" }}{% endif %}
+        </div>
+        {%- if pet.description %}<div class="muted">{{ pet.description|truncate(200) }}</div>{% endif %}
+      </div>
+    </div>
+  </li>
+  {%- endfor %}
+</ul>
+{%- endmacro -%}

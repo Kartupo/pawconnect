@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, field, textarea_field, csrf_field, error_summary %}
+{% from "_icons.html" import icon %}
+{% set editing = booking is not none %}
+{% set heading = "Change request #" ~ booking.booking_id if editing else "Request a booking" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+{%- if editing %}
+<a class="back-link" href="{{ url_for('owner.bookings_detail', booking_id=booking.booking_id) }}">{{ icon("arrow-left", 18) }}Booking #{{ booking.booking_id }}</a>
+{%- else %}
+<a class="back-link" href="{{ url_for('owner.bookings') }}">{{ icon("arrow-left", 18) }}My bookings</a>
+{%- endif %}
+{{ page_header(heading, service.category_name ~ " with " ~ service.sitter_first_name ~ " " ~ service.sitter_last_name ~ " in " ~ service.district ~ ", " ~ service.city) }}
+
+<div class="stack">
+<section class="card form-card">
+  {{ error_summary(errors, fields) }}
+  {%- if conflicts %}
+  <div class="notice notice-danger" role="alert">
+    {{ icon("circle-alert", 20) }}
+    <div>
+      <p><strong>{{ "This change can't be saved" if editing else "This request can't be sent" }}</strong></p>
+      <ul>{% for message in conflicts %}<li>{{ message }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+  {%- endif %}
+
+  <dl class="summary-list">
+    <dt>Price</dt><dd>{{ "%.2f"|format(service.price) }} {{ service.price_unit|replace("_", " ") }}, per pet <span class="muted">(at most {{ service.max_pets }} pet{{ "" if service.max_pets == 1 else "s" }})</span></dd>
+    {%- if editing %}
+    <dt>Starts</dt><dd>{{ booking.start_at|local_datetime }}</dd>
+    <dt>Ends</dt><dd>{{ booking.end_at|local_datetime }}</dd>
+    <dt>Total now</dt><dd>{{ "%.2f"|format(booking.total_price) }}</dd>
+    {%- endif %}
+  </dl>
+
+  <form method="post" class="stack" novalidate data-submit-once>
+    {{ csrf_field() }}
+    {%- if not editing %}
+    <input type="hidden" name="service_id" value="{{ service.service_id }}">
+    <div class="grid-2">
+      {{ field("start_at", "Starts", type="datetime-local", value=values.start_at, error=errors.start_at, step=60) }}
+      {{ field("end_at", "Ends", type="datetime-local", value=values.end_at, error=errors.end_at, step=60) }}
+    </div>
+    {%- endif %}
+
+    <fieldset class="field{% if errors.pet_ids %} has-error{% endif %}" id="pet_ids"{% if errors.pet_ids %} aria-describedby="pet_ids-error"{% endif %}>
+      <legend>Pets</legend>
+      <p class="field-help">Choose up to {{ service.max_pets }}. The price is charged for each pet.</p>
+      <div class="choice-grid">
+        {%- for pet in pets %}
+        <label class="choice-card">
+          <input type="checkbox" name="pet_ids" value="{{ pet.pet_id }}"{% if pet.pet_id in values.pet_ids %} checked{% endif %}>
+          <span class="choice-body">
+            <span class="choice-icon">{{ icon("paw-print", 22) }}</span>
+            <span class="choice-title">{{ pet.name }}</span>
+            <span class="choice-text">{{ pet.species }}{% if pet.size %} · {{ pet.size|capitalize }}{% endif %}</span>
+          </span>
+        </label>
+        {%- endfor %}
+      </div>
+      {%- if errors.pet_ids %}<p class="field-error" id="pet_ids-error">{{ icon("circle-alert", 16) }}<span>{{ errors.pet_ids }}</span></p>{% endif %}
+    </fieldset>
+
+    {{ textarea_field("special_instructions", "Special instructions", value=values.special_instructions, error=errors.special_instructions,
+         help="Feeding, medicine, walks, keys… At most 1000 characters.", maxlength=1000) }}
+
+    <div class="form-actions">
+      <button class="btn btn-accent" type="submit" data-loading-text="{{ 'Saving…' if editing else 'Sending…' }}">{{ icon("check", 18) }}{{ "Save changes" if editing else "Send request" }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('owner.bookings_detail', booking_id=booking.booking_id) if editing else url_for('owner.bookings') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+
+{%- if not editing %}
+<section class="card form-card">
+  <h2>When {{ service.sitter_first_name }} is available</h2>
+  {%- if slots %}
+  <p class="muted">Choose times inside one of these slots. A request can't overlap a booking the sitter has already accepted.</p>
+  <ul class="slot-list">
+    {%- for slot in slots %}
+    <li class="card slot">
+      <div class="slot-when">
+        <span class="slot-icon">{{ icon("clock", 20) }}</span>
+        <div><div class="slot-time">{{ slot.start_at|local_datetime }}</div><div class="muted">to {{ slot.end_at|local_datetime }}</div></div>
+      </div>
+    </li>
+    {%- endfor %}
+  </ul>
+  {%- else %}
+  <p class="muted">{{ service.sitter_first_name }} has no upcoming availability right now.</p>
+  {%- endif %}
+</section>
+{%- endif %}
+</div>
+{% endblock %}

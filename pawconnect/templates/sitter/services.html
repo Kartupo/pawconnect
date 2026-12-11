@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, empty_state, csrf_field, badge %}
+{% from "_icons.html" import icon %}
+{% block title %}My services{% endblock %}
+{% block content %}
+{% call page_header("My services", "What you offer, your prices, and how they compare with other sitters in " ~ (profile.city if profile else "your city") ~ ".") %}
+  {%- if can_add %}<a class="btn btn-accent" href="{{ url_for('sitter.services_new') }}">{{ icon("plus", 18) }}Add a service</a>{% endif %}
+{% endcall %}
+
+{%- if not profile %}
+  {{ empty_state("user", "Create your sitter profile first",
+       "Owners search by city and district, so your profile comes before your services.",
+       url_for("sitter.profile") if has_endpoint("sitter.profile") else None, "Create profile") }}
+{%- elif not services %}
+  {{ empty_state("heart-handshake", "You don't offer any services yet",
+       "Add a service with your price so owners can find and book you.",
+       url_for("sitter.services_new"), "Add your first service") }}
+{%- else %}
+<div class="card table-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="sr-only">Your services with prices compared to sitters in {{ profile.city }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Service</th>
+          <th scope="col" class="num">Your price</th>
+          <th scope="col" class="num">Max pets</th>
+          <th scope="col">In {{ profile.city }} (same unit)</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="row-actions"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for s in services %}
+        <tr{% if not s.is_active %} class="is-muted"{% endif %}>
+          <td>
+            <span class="cell-title">{{ s.category_name }}</span>
+            {%- if s.description %}<span class="cell-sub">{{ s.description|truncate(80) }}</span>{% endif %}
+            <span class="cell-sub">{{ s.booking_count }} booking{{ "" if s.booking_count == 1 else "s" }}</span>
+          </td>
+          <td class="num"><span class="cell-title">{{ "%.2f"|format(s.price) }}</span><span class="cell-sub">{{ price_units[s.price_unit] }}</span></td>
+          <td class="num">{{ s.max_pets }}</td>
+          <td>
+            {%- if s.sitter_count and s.sitter_count > 1 %}
+              {%- set avg = s.avg_price|float %}
+              {%- set diff = ((s.price|float - avg) / avg * 100)|round|int if avg else 0 %}
+              <span class="price-position">
+                {%- if diff > 5 %}{{ diff }}% above average{% elif diff < -5 %}{{ -diff }}% below average{% else %}Around average{% endif -%}
+              </span>
+              <span class="price-range">{{ "%.2f"|format(s.min_price) }} to {{ "%.2f"|format(s.max_price) }}, avg {{ "%.2f"|format(s.avg_price) }}</span>
+              <span class="price-range">{{ s.sitter_count }} sitters</span>
+            {%- elif s.sitter_count == 1 and s.is_active %}
+              <span class="muted">Only you offer this {{ price_units[s.price_unit] }}</span>
+            {%- else %}
+              <span class="muted">No active sitters to compare with</span>
+            {%- endif %}
+          </td>
+          <td>
+            {%- if s.is_active %}{{ badge("Active", "success", "circle-check") }}{% else %}{{ badge("Paused", "neutral", "pause") }}{% endif %}
+            {%- if not s.category_active %}<span class="cell-sub">Category retired by admin</span>{% endif %}
+          </td>
+          <td class="row-actions">
+            <div class="cluster">
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('sitter.services_edit', service_id=s.service_id) }}" aria-label="Edit {{ s.category_name }}">{{ icon("pencil", 16) }}Edit</a>
+              <form method="post" action="{{ url_for('sitter.services_toggle', service_id=s.service_id) }}">
+                {{ csrf_field() }}
+                <input type="hidden" name="is_active" value="{{ 0 if s.is_active else 1 }}">
+                <button class="btn btn-ghost btn-sm" type="submit" aria-label="{{ 'Pause' if s.is_active else 'Resume' }} {{ s.category_name }}">
+                  {%- if s.is_active %}{{ icon("pause", 16) }}Pause{% else %}{{ icon("play", 16) }}Resume{% endif -%}
+                </button>
+              </form>
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('sitter.services_delete', service_id=s.service_id) }}" aria-label="Delete {{ s.category_name }}">{{ icon("trash-2", 16) }}Delete</a>
+            </div>
+          </td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="note">{{ icon("info", 16) }}<span>Prices are compared only with active services in {{ profile.city }} in the same category <em>and</em> the same price unit. A paused service is hidden from search; its bookings are kept.</span></p>
+{%- endif %}
+{% endblock %}

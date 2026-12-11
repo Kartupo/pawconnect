@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, password_field, csrf_field, error_summary %}
+{% from "_icons.html" import icon %}
+{% block title %}Sign up{% endblock %}
+{% block body_class %}page-auth{% endblock %}
+{% block content %}
+<section class="auth-card auth-card-wide card" aria-labelledby="register-title">
+  <div class="auth-heading">
+    <span class="auth-icon">{{ icon("user-plus", 24) }}</span>
+    <h1 id="register-title">Create your account</h1>
+    <p class="muted">It's free. Find a sitter for your pet, or offer your own pet care services.</p>
+  </div>
+
+  {{ error_summary(errors, ["role", "first_name", "last_name", "email", "phone", "password"]) }}
+
+  <form method="post" action="{{ url_for('auth.register') }}" class="stack" novalidate data-submit-once>
+    {{ csrf_field() }}
+
+    <fieldset class="field{% if errors.role %} has-error{% endif %}"{% if errors.role %} aria-describedby="role-error"{% endif %}>
+      <legend>I want to</legend>
+      <div class="choice-grid" id="role">
+        <label class="choice-card">
+          <input type="radio" name="role" value="owner"{% if values.role != "sitter" %} checked{% endif %}>
+          <span class="choice-body">
+            <span class="choice-icon">{{ icon("paw-print", 22) }}</span>
+            <span class="choice-title">Find a pet sitter</span>
+            <span class="choice-text">I'm a pet owner looking for care.</span>
+          </span>
+        </label>
+        <label class="choice-card">
+          <input type="radio" name="role" value="sitter"{% if values.role == "sitter" %} checked{% endif %}>
+          <span class="choice-body">
+            <span class="choice-icon">{{ icon("heart-handshake", 22) }}</span>
+            <span class="choice-title">Care for pets</span>
+            <span class="choice-text">I'm a sitter or dog walker offering services.</span>
+          </span>
+        </label>
+      </div>
+      {%- if errors.role %}<p class="field-error" id="role-error">{{ icon("circle-alert", 16) }}<span>{{ errors.role }}</span></p>{% endif %}
+    </fieldset>
+
+    <div class="grid-2">
+      {{ field("first_name", "First name", value=values.first_name, error=errors.first_name, autocomplete="given-name", maxlength=50) }}
+      {{ field("last_name", "Last name", value=values.last_name, error=errors.last_name, autocomplete="family-name", maxlength=50) }}
+    </div>
+    {{ field("email", "Email", type="email", value=values.email, error=errors.email, autocomplete="email", inputmode="email", autocapitalize="off", spellcheck="false", maxlength=255) }}
+    {{ field("phone", "Phone", type="tel", value=values.phone, error=errors.phone, required=false, autocomplete="tel", help="Shared with the other person only once a booking is accepted.", maxlength=20) }}
+    {{ password_field("password", "Password", error=errors.password, help="At least 8 characters.", autocomplete="new-password", minlength=8, maxlength=128) }}
+
+    <button class="btn btn-accent btn-block btn-lg" type="submit" data-loading-text="Creating your account…">Create account</button>
+  </form>
+
+  <p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+</section>
+{% endblock %}

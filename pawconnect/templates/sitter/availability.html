@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, empty_state, badge %}
+{% from "_icons.html" import icon %}
+{% block title %}Availability{% endblock %}
+{% block content %}
+{% call page_header("Availability", "The times owners can book you. Times are in Istanbul time.") %}
+  {%- if profile %}<a class="btn btn-accent" href="{{ url_for('sitter.availability_new') }}">{{ icon("calendar-plus", 18) }}Add a slot</a>{% endif %}
+{% endcall %}
+
+{%- if not profile %}
+  {{ empty_state("user", "Create your sitter profile first",
+       "Owners find you by city and district, so your profile comes before your availability.",
+       url_for("sitter.profile") if has_endpoint("sitter.profile") else None, "Create profile") }}
+{%- else %}
+<nav class="tabs" aria-label="Slots">
+  <a class="tab" href="{{ url_for('sitter.availability') }}"{% if show == "upcoming" %} aria-current="page"{% endif %}>{{ icon("calendar", 18) }}Upcoming</a>
+  <a class="tab" href="{{ url_for('sitter.availability', show='past') }}"{% if show == "past" %} aria-current="page"{% endif %}>{{ icon("clock", 18) }}Past</a>
+</nav>
+
+{%- if not weeks %}
+  {%- if show == "upcoming" %}
+  {{ empty_state("calendar", "No upcoming slots", "Add the times you're free so owners can book you.", url_for("sitter.availability_new"), "Add a slot") }}
+  {%- else %}
+  {{ empty_state("clock", "No past slots", "Slots move here once they have ended.") }}
+  {%- endif %}
+{%- else %}
+  {%- for monday, slots in weeks %}
+  <section class="week-group" aria-labelledby="week-{{ loop.index }}">
+    <h2 id="week-{{ loop.index }}">{{ icon("calendar", 20) }}Week of {{ monday.strftime("%a") }} {{ monday.day }} {{ monday.strftime("%b %Y") }}</h2>
+    <ul class="slot-list">
+      {%- for slot in slots %}
+      {%- set ongoing = slot.start_at <= now < slot.end_at %}
+      <li class="card slot{% if slot.accepted_count %} is-locked{% endif %}">
+        <div class="slot-when">
+          <span class="slot-icon">{{ icon("clock", 20) }}</span>
+          <div>
+            <div class="slot-time">{{ slot.start_at|local_datetime }}</div>
+            <div class="muted">to {{ slot.end_at|local_datetime }}</div>
+          </div>
+        </div>
+        <div class="slot-meta">
+          {%- if ongoing %}{{ badge("Now", "info", "clock") }}{% endif %}
+          {%- if slot.accepted_count %}{{ badge(slot.accepted_count ~ " accepted", "success", "lock") }}{% endif %}
+          {%- if slot.pending_count %}{{ badge(slot.pending_count ~ " pending", "warning", "clock") }}{% endif %}
+          {%- if not slot.accepted_count and not slot.pending_count %}{{ badge("Free", "neutral", "check") }}{% endif %}
+        </div>
+        {%- if show == "upcoming" %}
+        <div class="slot-actions">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('sitter.availability_edit', availability_id=slot.availability_id) }}" aria-label="Edit slot starting {{ slot.start_at|local_datetime }}">{{ icon("pencil", 16) }}Edit</a>
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('sitter.availability_delete', availability_id=slot.availability_id) }}" aria-label="Delete slot starting {{ slot.start_at|local_datetime }}">{{ icon("trash-2", 16) }}Delete</a>
+        </div>
+        {%- endif %}
+      </li>
+      {%- endfor %}
+    </ul>
+  </section>
+  {%- endfor %}
+  <p class="note">{{ icon("info", 16) }}<span>A slot with an accepted booking ({{ icon("lock", 14) }}) can't be deleted, and an edit must keep that booking inside the slot.{% if show == "past" %} Past slots are kept as history and can't be changed.{% endif %}{% if slot_count >= 200 %} Showing the first 200 slots.{% endif %}</span></p>
+{%- endif %}
+{%- endif %}
+{% endblock %}

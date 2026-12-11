@@ -1,0 +1,86 @@
+{%- from "_icons.html" import icon -%}
+{%- from "_macros.html" import flashes, csrf_field -%}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %}{% if self.title() %} · {% endif %}PawConnect</title>
+  <meta name="description" content="PawConnect helps pet owners find trusted pet sitters and dog walkers nearby.">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/nunito-sans-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pawconnect.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <script src="{{ url_for('static', filename='js/pawconnect.js') }}" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ url_for('public.index') }}">
+        {{ icon("paw-print", 26, "brand-icon") }}<span>PawConnect</span>
+      </a>
+
+      {#- Desktop navigation -#}
+      <nav class="nav-desktop" aria-label="Main">
+        <ul class="nav-list">
+          {%- for item in nav_items %}
+          <li><a class="nav-link{% if item.active %} is-active{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ icon(item.icon, 18) }}{{ item.label }}</a></li>
+          {%- endfor %}
+        </ul>
+      </nav>
+      <div class="header-actions nav-desktop">
+        {%- if current_user %}
+        <span class="user-chip" title="{{ current_user.email }}">{{ icon("user", 18) }}<span>{{ current_user.first_name }}</span><span class="role-tag">{{ current_user.role|capitalize }}</span></span>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          {{ csrf_field() }}
+          <button class="btn btn-ghost" type="submit">{{ icon("log-out", 18) }}Log out</button>
+        </form>
+        {%- else %}
+        <a class="btn btn-ghost" href="{{ url_for('auth.login') }}">{{ icon("log-in", 18) }}Log in</a>
+        <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Sign up</a>
+        {%- endif %}
+      </div>
+
+      {#- Mobile navigation: a <details> menu, so it works without JavaScript -#}
+      <details class="nav-mobile">
+        <summary class="btn btn-ghost" aria-label="Menu">{{ icon("menu", 22) }}<span class="summary-label">Menu</span></summary>
+        <nav class="nav-mobile-panel" aria-label="Main">
+          {%- if current_user %}
+          <p class="nav-mobile-user">{{ icon("user", 18) }} {{ current_user.first_name }} {{ current_user.last_name }} <span class="role-tag">{{ current_user.role|capitalize }}</span></p>
+          {%- endif %}
+          <ul class="nav-list-mobile">
+            {%- for item in nav_items %}
+            <li><a class="nav-link{% if item.active %} is-active{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ icon(item.icon, 20) }}{{ item.label }}</a></li>
+            {%- endfor %}
+          </ul>
+          {%- if current_user %}
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            {{ csrf_field() }}
+            <button class="btn btn-ghost btn-block" type="submit">{{ icon("log-out", 18) }}Log out</button>
+          </form>
+          {%- else %}
+          <div class="stack-sm">
+            <a class="btn btn-primary btn-block" href="{{ url_for('auth.register') }}">Sign up</a>
+            <a class="btn btn-ghost btn-block" href="{{ url_for('auth.login') }}">{{ icon("log-in", 18) }}Log in</a>
+          </div>
+          {%- endif %}
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="main" class="site-main" tabindex="-1">
+    <div class="container">
+      {{ flashes() }}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>{{ icon("paw-print", 18) }} PawConnect · BBF 302E Database Systems term project, Fall 2026</p>
+    </div>
+  </footer>
+</body>
+</html>

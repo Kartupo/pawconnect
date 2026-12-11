@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, csrf_field, field, select_field, empty_state, badge %}
+{% block title %}Users{% endblock %}
+{% block content %}
+{{ page_header("Users", total ~ " matching accounts") }}
+<form method="get" class="card form-card stack">
+  {{ field("q", "Search by name or email", value=q, type="search", required=false, optional_label=false, maxlength=255) }}
+  <div class="grid-2">
+    {% set role_options = [("", "All roles")] %}
+    {% for name in roles %}{% set _ = role_options.append((name, name|capitalize)) %}{% endfor %}
+    {{ select_field("role", "Role", role_options, value=role, required=false) }}
+    {{ select_field("active", "Status", [("", "All statuses"), ("1", "Active"), ("0", "Inactive")], value=active, required=false) }}
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Apply filters</button>
+    <a class="btn btn-ghost" href="{{ url_for('admin.users') }}">Clear filters</a>
+  </div>
+</form>
+{% if users %}
+<div class="stack">
+  <div class="card table-card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption class="sr-only">User accounts</caption>
+        <thead><tr><th scope="col">ID</th><th scope="col">Name and email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          {% for user in users %}
+          <tr>
+            <td>{{ user.user_id }}</td>
+            <th scope="row"><span class="cell-title">{{ user.first_name }} {{ user.last_name }}</span><span class="cell-sub">{{ user.email }}</span></th>
+            <td>{{ user.role|capitalize }}</td>
+            <td>{{ badge("Active", "success") if user.is_active else badge("Inactive") }}</td>
+            <td>{{ user.created_at | local_datetime }}</td>
+            <td>
+              {% if user.user_id == current_user.user_id %}
+              <span class="muted">Your account</span>
+              {% else %}
+              <div class="cluster">
+                <form method="post" action="{{ url_for('admin.users_active', user_id=user.user_id) }}">
+                  {{ csrf_field() }}
+                  <input type="hidden" name="is_active" value="{{ 0 if user.is_active else 1 }}">
+                  <button class="btn btn-ghost btn-sm" type="submit">{{ "Deactivate" if user.is_active else "Activate" }}</button>
+                </form>
+                <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.users_delete', user_id=user.user_id) }}">Delete</a>
+              </div>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% if pages > 1 %}
+  <nav class="cluster" aria-label="User pages">
+    {% if page > 1 %}<a class="btn btn-ghost" href="{{ url_for('admin.users', page=page-1, role=role, active=active, q=q) }}">Previous</a>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a class="btn btn-ghost" href="{{ url_for('admin.users', page=page+1, role=role, active=active, q=q) }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% else %}
+{{ empty_state("users", "No matching accounts", "Try a different search or clear your filters.") }}
+{% endif %}
+{% endblock %}

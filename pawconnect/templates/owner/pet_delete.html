@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, csrf_field %}
+{% from "_icons.html" import icon %}
+{% block title %}Remove {{ pet.name }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('owner.pets') }}">{{ icon("arrow-left", 18) }}My pets</a>
+{{ page_header("Remove " ~ pet.name ~ "?") }}
+<section class="card form-card">
+  <div class="notice notice-warning">
+    {{ icon("circle-alert", 20) }}
+    <p>{% if history %}This pet has booking history. Deactivation removes the pet from your active list and keeps its bookings.{% else %}This pet has no booking history. Its profile will be permanently deleted unless a booking is linked before you confirm.{% endif %}</p>
+  </div>
+  <form method="post" class="form-actions" data-submit-once>
+    {{ csrf_field() }}
+    <button class="btn {{ 'btn-primary' if history else 'btn-danger' }}" type="submit">{{ "Deactivate pet" if history else "Delete pet" }}</button>
+    <a class="btn btn-ghost" href="{{ url_for('owner.pets') }}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

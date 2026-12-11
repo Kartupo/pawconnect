@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, csrf_field, error_summary, field, select_field, textarea_field %}
+{% from "_icons.html" import icon %}
+{% set heading = "Edit " ~ pet.name if pet else "Add a pet" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('owner.pets') }}">{{ icon("arrow-left", 18) }}My pets</a>
+{{ page_header(heading) }}
+<section class="card form-card">
+  {{ error_summary(errors, fields) }}
+  <form method="post" class="stack" novalidate data-submit-once>
+    {{ csrf_field() }}
+    <div class="grid-2">
+      {{ field("name", "Name", value=values.name, error=errors.name, maxlength=50) }}
+      {{ field("species", "Species", value=values.species, error=errors.species, maxlength=30, required=false, help="Defaults to Dog.") }}
+      {% for name, options in enums.items() %}
+      {% set choices = [("", "Unknown")] %}
+      {% for option in options %}{% set _ = choices.append((option, option|capitalize)) %}{% endfor %}
+      {% if errors[name] %}{% set _ = choices.append((values[name], values[name] ~ " (invalid)")) %}{% endif %}
+      {{ select_field(name, name|capitalize, choices, value=values[name] or "", error=errors[name], required=false) }}
+      {% endfor %}
+      {{ field("birth_date", "Birth date", type="text" if errors.birth_date else "date", value=values.birth_date, error=errors.birth_date, required=false) }}
+      {{ field("weight_kg", "Weight (kg)", value=values.weight_kg, error=errors.weight_kg, inputmode="decimal", required=false) }}
+    </div>
+    <h2>Care information</h2>
+    <div class="grid-2">
+      {% for name, label in care_fields.items() %}
+      {% set choices = [("", "Unknown"), ("1", "Yes"), ("0", "No")] %}
+      {% if errors[name] %}{% set _ = choices.append((values[name], values[name] ~ " (invalid)")) %}{% endif %}
+      {{ select_field(name, label, choices, value=values[name] or "", error=errors[name], required=false) }}
+      {% endfor %}
+    </div>
+    {{ textarea_field("description", "Description", value=values.description, error=errors.description) }}
+    <div class="form-actions">
+      <button class="btn btn-accent" type="submit" data-loading-text="Saving…">{{ icon("check", 18) }}{{ "Save changes" if pet else "Add pet" }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('owner.pets') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
