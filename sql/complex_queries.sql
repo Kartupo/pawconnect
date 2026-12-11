@@ -44,30 +44,45 @@ ORDER BY p.pet_id;
 --
 
 --
--- Q-02: search active sitters and rank them by visible reviews across all services (FR-06).
--- Set the minimum rating to NULL to include sitters with no reviews.
+-- Q-02: Find sitters by location, service, price and rating (FR-06).
+-- Set @min_rating to NULL to include sitters without reviews.
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
-SET @city = 'İstanbul', @district = 'Üsküdar', @category = 'Boarding',
-    @max_price = 40.00, @min_rating = 4.0;
+SET @city = 'İstanbul';
+SET @district = 'Üsküdar';
+SET @category = 'Boarding';
+SET @max_price = 40;
+SET @min_rating = 4;
 
-SELECT p.user_id AS sitter_id, u.first_name, u.last_name, p.city, p.district,
-       c.name AS category, offer.price, offer.price_unit,
-       ROUND(AVG(r.rating), 2) AS average_rating, COUNT(r.review_id) AS review_count
-FROM SitterProfile p
-JOIN User u ON u.user_id = p.user_id
-JOIN SitterService offer ON offer.sitter_id = p.user_id
-JOIN ServiceCategory c ON c.category_id = offer.category_id
-LEFT JOIN SitterService history ON history.sitter_id = p.user_id
-LEFT JOIN Booking b ON b.service_id = history.service_id AND b.status = 'completed'
-LEFT JOIN Review r ON r.booking_id = b.booking_id AND r.is_visible = TRUE
-WHERE u.role = 'sitter' AND u.is_active = TRUE
-  AND offer.is_active = TRUE AND c.is_active = TRUE
-  AND p.city = @city AND p.district = @district
-  AND c.name = @category AND offer.price <= @max_price
-GROUP BY p.user_id, u.first_name, u.last_name, p.city, p.district,
-         c.category_id, c.name, offer.price, offer.price_unit
-HAVING @min_rating IS NULL OR AVG(r.rating) >= @min_rating
-ORDER BY AVG(r.rating) DESC, review_count DESC, offer.price, p.user_id;
+-- Calculate each sitter's public rating across all their services.
+WITH sitter_ratings AS (
+    SELECT service.sitter_id, AVG(review.rating) AS average_rating, COUNT(*) AS review_count
+    FROM SitterService AS service
+    JOIN Booking AS booking ON booking.service_id = service.service_id
+    JOIN Review AS review ON review.booking_id = booking.booking_id
+    WHERE booking.status = 'completed'
+      AND review.is_visible = TRUE
+    GROUP BY service.sitter_id
+)
+-- Find matching offers and attach those ratings.
+SELECT profile.user_id AS sitter_id, account.first_name, account.last_name,
+       profile.city, profile.district, category.name AS category,
+       offer.price, offer.price_unit, ROUND(rating.average_rating, 2) AS average_rating,
+       COALESCE(rating.review_count, 0) AS review_count
+FROM SitterProfile AS profile
+JOIN User AS account ON account.user_id = profile.user_id
+JOIN SitterService AS offer ON offer.sitter_id = profile.user_id
+JOIN ServiceCategory AS category ON category.category_id = offer.category_id
+LEFT JOIN sitter_ratings AS rating ON rating.sitter_id = profile.user_id
+WHERE account.role = 'sitter'
+  AND account.is_active = TRUE
+  AND offer.is_active = TRUE
+  AND category.is_active = TRUE
+  AND profile.city = @city
+  AND profile.district = @district
+  AND category.name = @category
+  AND offer.price <= @max_price
+  AND (@min_rating IS NULL OR rating.average_rating >= @min_rating)
+ORDER BY rating.average_rating DESC, review_count DESC, offer.price, profile.user_id;
 
 -- Q-05: accepted bookings of the same sitter that overlap booking request 40295 (FR-10, FR-12, NFR-04).
 -- Self-join of Booking through SitterService on the same sitter, with an interval overlap filter.
