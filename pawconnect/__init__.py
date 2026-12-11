@@ -5,7 +5,7 @@ import secrets
 
 from flask import Flask, render_template
 from flask_wtf.csrf import CSRFError, CSRFProtect
-from . import auth_utils, db, local_time, nav
+from . import auth_utils, bookings, db, local_time, nav
 
 
 csrf = CSRFProtect()
@@ -33,6 +33,7 @@ def create_app(test_config=None):
     auth_utils.init_app(app)
     nav.init_app(app)
     local_time.init_app(app)
+    bookings.init_app(app)
 
     from .blueprints import admin, auth, owner, public, sitter
 

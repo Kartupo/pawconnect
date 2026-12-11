@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, csrf_field %}
+{% from "_booking.html" import booking_summary, pet_cards %}
+{% from "_icons.html" import icon %}
+{% set status = booking_status(booking, now) %}
+{% block title %}Request #{{ booking.booking_id }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('sitter.requests', show={'pending': None, 'accepted': 'accepted'}.get(status, 'history')) }}">{{ icon("arrow-left", 18) }}Requests</a>
+{{ page_header("Request #" ~ booking.booking_id, "From " ~ booking.owner_first_name ~ " " ~ booking.owner_last_name ~ " for your " ~ booking.category_name ~ " service") }}
+
+<div class="stack">
+{%- if status == "pending" %}
+<section class="card form-card">
+  {%- if overlaps %}
+  <div class="notice notice-danger" role="status">
+    {{ icon("lock", 20) }}
+    <div>
+      <p><strong>You can't accept this request: it overlaps {{ "a booking" if overlaps|length == 1 else overlaps|length ~ " bookings" }} you already accepted.</strong></p>
+      <ul>
+        {%- for o in overlaps %}
+        <li><a href="{{ url_for('sitter.requests_detail', booking_id=o.booking_id) }}">#{{ o.booking_id }}</a> {{ o.category_name }}: {{ o.start_at|local_datetime }} to {{ o.end_at|local_datetime }}</li>
+        {%- endfor %}
+      </ul>
+    </div>
+  </div>
+  {%- else %}
+  <div class="notice notice-info" role="status">{{ icon("circle-check", 20) }}<div><p><strong>No accepted booking overlaps these times.</strong></p><p>Accepting creates a pending payment of {{ "%.2f"|format(booking.total_price) }}.</p></div></div>
+  {%- endif %}
+  <div class="form-actions">
+    {%- if not overlaps %}
+    <form method="post" action="{{ url_for('sitter.requests_accept', booking_id=booking.booking_id) }}" data-submit-once>
+      {{ csrf_field() }}
+      <button class="btn btn-accent" type="submit" data-loading-text="Accepting…">{{ icon("check", 18) }}Accept request</button>
+    </form>
+    {%- endif %}
+    <form method="post" action="{{ url_for('sitter.requests_reject', booking_id=booking.booking_id) }}" data-submit-once>
+      {{ csrf_field() }}
+      <button class="btn {{ 'btn-danger' if overlaps else 'btn-ghost' }}" type="submit" data-loading-text="Rejecting…">{{ icon("x", 18) }}Reject</button>
+    </form>
+  </div>
+</section>
+{%- elif status == "expired" %}
+<section class="card form-card">
+  <div class="notice notice-warning" role="status">{{ icon("clock", 20) }}<div><p><strong>This request started before you answered it.</strong></p><p>It can't be accepted any more. Reject it to clear it from your history.</p></div></div>
+  <form method="post" class="form-actions" action="{{ url_for('sitter.requests_reject', booking_id=booking.booking_id) }}" data-submit-once>
+    {{ csrf_field() }}
+    <button class="btn btn-ghost" type="submit" data-loading-text="Rejecting…">{{ icon("x", 18) }}Reject</button>
+  </form>
+</section>
+{%- elif status == "accepted" %}
+<section class="card form-card">
+  {%- if booking.end_at <= now %}
+  <div class="notice notice-info" role="status">{{ icon("circle-check", 20) }}<div><p><strong>This booking has ended.</strong></p><p>Mark it completed so the owner can review it.</p></div></div>
+  <form method="post" class="form-actions" action="{{ url_for('sitter.requests_complete', booking_id=booking.booking_id) }}" data-submit-once>
+    {{ csrf_field() }}
+    <button class="btn btn-accent" type="submit" data-loading-text="Saving…">{{ icon("check", 18) }}Mark completed</button>
+  </form>
+  {%- else %}
+  <div class="notice notice-info" role="status">{{ icon("calendar-check", 20) }}<div><p><strong>You accepted this booking.</strong></p><p>You can mark it completed after it ends on {{ booking.end_at|local_datetime }}.</p></div></div>
+  {%- endif %}
+</section>
+{%- endif %}
+
+<section class="card form-card">
+  <h2>Details</h2>
+  {% call booking_summary(booking, units, now) %}
+  <dt>Owner</dt><dd>{{ booking.owner_first_name }} {{ booking.owner_last_name }}{% if status in ("accepted", "completed") %} · {{ booking.owner_email }}{% if booking.owner_phone %} · {{ booking.owner_phone }}{% endif %}{% endif %}</dd>
+  {% endcall %}
+</section>
+
+<section class="card form-card">
+  <h2>Pets</h2>
+  {{ pet_cards(pets) }}
+</section>
+</div>
+{% endblock %}

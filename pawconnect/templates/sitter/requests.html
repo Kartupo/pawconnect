@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, empty_state, badge %}
+{% from "_booking.html" import status_badge, payment_badge %}
+{% from "_icons.html" import icon %}
+{% block title %}Requests{% endblock %}
+{% block content %}
+{{ page_header("Booking requests", "Answer new requests and keep track of your accepted bookings. Times are in Istanbul time.") }}
+
+<nav class="tabs" aria-label="Requests">
+  <a class="tab" href="{{ url_for('sitter.requests') }}"{% if show == "pending" %} aria-current="page"{% endif %}>{{ icon("clipboard-list", 18) }}To answer ({{ counts.pending or 0 }})</a>
+  <a class="tab" href="{{ url_for('sitter.requests', show='accepted') }}"{% if show == "accepted" %} aria-current="page"{% endif %}>{{ icon("calendar-check", 18) }}Accepted ({{ counts.accepted or 0 }})</a>
+  <a class="tab" href="{{ url_for('sitter.requests', show='history') }}"{% if show == "history" %} aria-current="page"{% endif %}>{{ icon("clock", 18) }}History</a>
+</nav>
+
+{%- if not bookings %}
+  {%- if show == "pending" %}
+  {{ empty_state("clipboard-list", "No requests to answer", "New booking requests from owners show up here.",
+       url_for("sitter.availability"), "Check your availability") }}
+  {%- elif show == "accepted" %}
+  {{ empty_state("calendar-check", "No accepted bookings", "Requests you accept show up here until you mark them completed.") }}
+  {%- else %}
+  {{ empty_state("clock", "No history yet", "Completed, rejected and cancelled bookings show up here.") }}
+  {%- endif %}
+{%- else %}
+<div class="card table-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="sr-only">Booking requests</caption>
+      <thead>
+        <tr>
+          <th scope="col">When</th>
+          <th scope="col">Owner and pets</th>
+          <th scope="col">Service</th>
+          <th scope="col" class="num">Total</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="row-actions"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for b in bookings %}
+        <tr>
+          <td><span class="cell-title">{{ b.start_at|local_datetime }}</span><span class="cell-sub">to {{ b.end_at|local_datetime }}</span></td>
+          <td><span class="cell-title">{{ b.owner_first_name }} {{ b.owner_last_name }}</span><span class="cell-sub">{{ b.pets }} ({{ b.pet_count }} pet{{ "" if b.pet_count == 1 else "s" }})</span></td>
+          <td>{{ b.category_name }}</td>
+          <td class="num">{{ "%.2f"|format(b.total_price) }}</td>
+          <td>
+            <span class="cluster">{{ status_badge(b, now) }}{{ payment_badge(b.payment_status) }}</span>
+            {%- if b.status == "pending" and b.overlapping_accepted %}<span class="cell-sub">{{ badge("Overlaps an accepted booking", "danger", "lock") }}</span>{% endif %}
+            {%- if b.status == "accepted" and b.end_at <= now %}<span class="cell-sub">Ended, ready to complete</span>{% endif %}
+          </td>
+          <td class="row-actions">
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('sitter.requests_detail', booking_id=b.booking_id) }}" aria-label="Open request {{ b.booking_id }}">{{ icon("arrow-right", 16) }}{{ "Answer" if b.status == "pending" and b.start_at > now else "Open" }}</a>
+          </td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="note">{{ icon("info", 16) }}<span>A request that overlaps a booking you already accepted can't be accepted, and an unanswered request expires when it starts.{% if bookings|length >= 200 %} Showing the first 200.{% endif %}</span></p>
+{%- endif %}
+{% endblock %}
