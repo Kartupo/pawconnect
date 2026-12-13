@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, csrf_field, badge, empty_state %}
+{% from "_icons.html" import icon %}
+{% block title %}Review moderation{% endblock %}
+{% block content %}
+{{ page_header("Review moderation", "Moderate owner reviews (FR-15) and monitor sitters rated below the platform average (Q-07).") }}
+
+<div class="stack">
+<nav class="tabs" aria-label="Review moderation views">
+  <a class="tab" href="{{ url_for('admin.reviews') }}"{% if tab == 'list' and not visible %} aria-current="page"{% endif %}>All ({{ counts.total }})</a>
+  <a class="tab" href="{{ url_for('admin.reviews', visible='1') }}"{% if tab == 'list' and visible == '1' %} aria-current="page"{% endif %}>Visible ({{ counts.visible_count }})</a>
+  <a class="tab" href="{{ url_for('admin.reviews', visible='0') }}"{% if tab == 'list' and visible == '0' %} aria-current="page"{% endif %}>Hidden ({{ counts.hidden_count }})</a>
+  <a class="tab" href="{{ url_for('admin.reviews', tab='below_avg') }}"{% if tab == 'below_avg' %} aria-current="page"{% endif %}>{{ icon("star", 18) }}Below-average sitters (Q-07)</a>
+</nav>
+
+{%- if tab == 'below_avg' %}
+<section class="card form-card">
+  <h2>Platform visible rating baseline</h2>
+  <p>
+    Platform visible average rating: <strong>{{ platform.avg_rating if platform and platform.avg_rating is not none else "N/A" }}</strong> / 5
+    across <strong>{{ platform.visible_count if platform else 0 }}</strong> visible completed-booking reviews.
+    Showing sitters with at least 3 visible reviews whose average rating is strictly below the platform average.
+  </p>
+</section>
+{%- if below_avg %}
+<div class="card table-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="sr-only">Sitters below platform average rating</caption>
+      <thead>
+        <tr>
+          <th scope="col">Sitter</th>
+          <th scope="col">Location</th>
+          <th scope="col" class="num">Visible avg</th>
+          <th scope="col" class="num">Visible reviews</th>
+          <th scope="col" class="row-actions"><span class="sr-only">Public reviews</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for s in below_avg %}
+        <tr>
+          <td><span class="cell-title">{{ s.first_name }} {{ s.last_name }}</span><span class="cell-sub">Sitter #{{ s.sitter_id }}</span></td>
+          <td>{{ s.district }}, {{ s.city }}</td>
+          <td class="num">{{ badge("%.2f / 5"|format(s.average_rating), "warning", "star") }}</td>
+          <td class="num">{{ s.review_count }}</td>
+          <td class="row-actions"><a class="btn btn-ghost btn-sm" href="{{ url_for('public.sitter_reviews', sitter_id=s.sitter_id) }}">Public reviews</a></td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{%- else %}
+{{ empty_state("star", "No sitters below the platform average", "No sitters currently have at least 3 visible reviews below the platform average.") }}
+{%- endif %}
+
+{%- else %}
+{%- if reviews %}
+<div class="card table-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="sr-only">Reviews for moderation</caption>
+      <thead>
+        <tr>
+          <th scope="col">Review</th>
+          <th scope="col">Owner &amp; Sitter</th>
+          <th scope="col">Rating &amp; Comment</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="row-actions"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for r in reviews %}
+        <tr>
+          <td>
+            <span class="cell-title">#{{ r.review_id }}</span>
+            <span class="cell-sub">Booking #{{ r.booking_id }} · {{ r.category_name }}</span>
+            <span class="cell-sub">{{ r.created_at|local_datetime }}</span>
+          </td>
+          <td>
+            <span class="cell-title">{{ r.owner_first_name }} {{ r.owner_last_name }}</span>
+            <span class="cell-sub">for <a href="{{ url_for('public.sitter_reviews', sitter_id=r.sitter_id) }}">{{ r.sitter_first_name }} {{ r.sitter_last_name }}</a></span>
+          </td>
+          <td>
+            <span class="cell-title">{{ "★" * r.rating }}{{ "☆" * (5 - r.rating) }} ({{ r.rating }}/5)</span>
+            {%- if r.comment %}<span class="cell-sub">{{ r.comment|truncate(180) }}</span>{% else %}<span class="cell-sub muted">No written comment</span>{% endif %}
+          </td>
+          <td>
+            {{ badge("Visible", "success", "circle-check") if r.is_visible else badge("Hidden", "neutral", "eye-off") }}
+          </td>
+          <td class="row-actions">
+            <div class="cluster">
+              <form method="post" action="{{ url_for('admin.review_visibility', review_id=r.review_id) }}" data-submit-once>
+                {{ csrf_field() }}
+                <input type="hidden" name="is_visible" value="{{ '0' if r.is_visible else '1' }}">
+                <button class="btn btn-sm {{ 'btn-ghost' if r.is_visible else 'btn-primary' }}" type="submit">{{ "Hide" if r.is_visible else "Restore" }}</button>
+              </form>
+              <form method="post" action="{{ url_for('admin.review_delete', review_id=r.review_id) }}" data-submit-once>
+                {{ csrf_field() }}
+                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="note">{{ icon("info", 16) }}<span>Hiding a review excludes it from public sitter listings and average ratings while keeping the record. Deleting permanently removes the review.{% if reviews|length >= 200 %} Showing the most recent 200.{% endif %}</span></p>
+{%- else %}
+{{ empty_state("star", "No reviews match this filter", "Try switching to another moderation tab.") }}
+{%- endif %}
+{%- endif %}
+</div>
+{% endblock %}

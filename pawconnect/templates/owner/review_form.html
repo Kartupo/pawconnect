@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, csrf_field, select_field, textarea_field, error_summary, badge %}
+{% from "_icons.html" import icon %}
+{% block title %}Review booking #{{ booking.booking_id }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('owner.bookings_detail', booking_id=booking.booking_id) }}">{{ icon("arrow-left", 18) }}Booking #{{ booking.booking_id }}</a>
+{{ page_header("Review your sitter", "Booking #" ~ booking.booking_id ~ " (" ~ booking.category_name ~ ") with " ~ booking.sitter_first_name ~ " " ~ booking.sitter_last_name) }}
+
+<div class="stack">
+{%- if existing %}
+<section class="card form-card stack">
+  <div class="notice notice-info" role="status">
+    {{ icon("star", 20) }}
+    <div>
+      <p><strong>Your review for this booking has already been submitted.</strong></p>
+      <p>One review is allowed per completed booking (FR-13).</p>
+    </div>
+  </div>
+  <dl class="summary-list">
+    <dt>Rating</dt>
+    <dd><strong>{{ "★" * booking.rating }}{{ "☆" * (5 - booking.rating) }}</strong> <span class="muted">({{ booking.rating }}/5)</span></dd>
+    {%- if booking.comment %}
+    <dt>Comment</dt>
+    <dd>{{ booking.comment }}</dd>
+    {%- endif %}
+    <dt>Submitted</dt>
+    <dd>{{ booking.review_created_at|local_datetime }}</dd>
+    <dt>Status</dt>
+    <dd>{{ badge("Visible", "success", "circle-check") if booking.is_visible else badge("Hidden by moderation", "neutral", "eye-off") }}</dd>
+  </dl>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{{ url_for('owner.bookings_detail', booking_id=booking.booking_id) }}">Back to booking</a>
+    <a class="btn btn-ghost" href="{{ url_for('public.sitter_reviews', sitter_id=booking.sitter_id) }}">View sitter's public reviews</a>
+  </div>
+</section>
+{%- elif not eligible %}
+<section class="card form-card stack">
+  <div class="notice notice-warning" role="status">
+    {{ icon("clock", 20) }}
+    <div>
+      <p><strong>This booking cannot be reviewed yet.</strong></p>
+      <p>Only completed bookings can be reviewed. Current status: <strong>{{ booking.status }}</strong>.</p>
+    </div>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{{ url_for('owner.bookings_detail', booking_id=booking.booking_id) }}">Back to booking</a>
+  </div>
+</section>
+{%- else %}
+<section class="card form-card stack">
+  {%- if errors.booking %}
+  <div class="notice notice-danger" role="alert">
+    {{ icon("circle-alert", 20) }}
+    <div><p><strong>{{ errors.booking }}</strong></p></div>
+  </div>
+  {%- endif %}
+  {{ error_summary(errors, labels) }}
+  <form method="post" action="{{ url_for('owner.booking_review_submit', booking_id=booking.booking_id) }}" class="stack" data-submit-once>
+    {{ csrf_field() }}
+    {{ select_field(
+        "rating",
+        "Rating",
+        [(5, "5 — Excellent (★★★★★)"), (4, "4 — Very good (★★★★☆)"), (3, "3 — Good (★★★☆☆)"), (2, "2 — Fair (★★☆☆☆)"), (1, "1 — Poor (★☆☆☆☆)")],
+        value=values.rating,
+        error=errors.rating,
+        placeholder="Choose a rating from 1 to 5",
+        required=true
+    ) }}
+    {{ textarea_field(
+        "comment",
+        "Comment",
+        value=values.comment,
+        error=errors.comment,
+        help="Share how the sitter cared for your pet. Your first name and comment will appear on the sitter's public reviews.",
+        required=false,
+        rows=5,
+        maxlength=5000
+    ) }}
+    <div class="form-actions">
+      <button class="btn btn-accent" type="submit" data-loading-text="Submitting…">{{ icon("star", 18) }}Submit review</button>
+      <a class="btn btn-ghost" href="{{ url_for('owner.bookings_detail', booking_id=booking.booking_id) }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{%- endif %}
+</div>
+{% endblock %}

@@ -9,6 +9,8 @@ from ..db import query_all, query_one, transaction
 
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
+from . import admin_reviews  # noqa: E402,F401
+
 ROLES = ("owner", "sitter", "admin")
 PAGE_SIZE = 25
 USER_FIELDS = "user_id, first_name, last_name, email, role, is_active, created_at"

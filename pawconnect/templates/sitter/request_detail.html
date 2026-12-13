@@ -64,9 +64,35 @@
 <section class="card form-card">
   <h2>Details</h2>
   {% call booking_summary(booking, units, now) %}
+  {%- if booking.paid_at %}
+  <dt>Paid at</dt><dd>{{ booking.paid_at|local_datetime }}</dd>
+  {%- endif %}
   <dt>Owner</dt><dd>{{ booking.owner_first_name }} {{ booking.owner_last_name }}{% if status in ("accepted", "completed") %} · {{ booking.owner_email }}{% if booking.owner_phone %} · {{ booking.owner_phone }}{% endif %}{% endif %}</dd>
   {% endcall %}
+  {%- if payment and payment.status == "Pending" and booking.status in ("accepted", "completed") %}
+  <div class="form-actions" style="margin-top: var(--space-4);">
+    <form method="post" action="{{ url_for('sitter.payment_mark_paid', payment_id=payment.payment_id) }}" data-submit-once>
+      {{ csrf_field() }}
+      <input type="hidden" name="next" value="{{ url_for('sitter.requests_detail', booking_id=booking.booking_id) }}">
+      <button class="btn btn-accent" type="submit" data-loading-text="Saving…">{{ icon("wallet", 18) }}Mark payment as paid</button>
+    </form>
+    <a class="btn btn-ghost" href="{{ url_for('sitter.payments') }}">All payments</a>
+  </div>
+  {%- endif %}
 </section>
+
+{%- if booking.status == "completed" %}
+<section class="card form-card">
+  <h2>Owner review</h2>
+  {%- if review %}
+    <p><strong>{{ "★" * review.rating }}{{ "☆" * (5 - review.rating) }}</strong> <span class="muted">({{ review.rating }}/5) by {{ review.reviewer_first_name }} · {{ review.created_at|local_datetime }}</span></p>
+    {%- if review.comment %}<p>{{ review.comment }}</p>{% endif %}
+  {%- else %}
+    <p class="muted">No visible owner review for this completed booking yet.</p>
+  {%- endif %}
+  <p><a href="{{ url_for('public.sitter_reviews', sitter_id=booking.sitter_id) }}">View all your public reviews</a></p>
+</section>
+{%- endif %}
 
 <section class="card form-card">
   <h2>Pets</h2>

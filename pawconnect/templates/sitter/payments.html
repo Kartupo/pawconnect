@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, csrf_field, badge, empty_state %}
+{% from "_booking.html" import payment_badge %}
+{% from "_icons.html" import icon %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+{{ page_header("Payments", "Track payment statuses for your accepted bookings and mark payments as paid once received outside the platform (FR-14, FR-16).") }}
+
+<div class="stack">
+<section class="card form-card">
+  <h2>Overview</h2>
+  <dl class="summary-list">
+    <dt>Total payments</dt>
+    <dd><strong>{{ totals.payment_count }}</strong> ({{ totals.pending_count }} pending · {{ totals.paid_count }} paid · {{ totals.cancelled_count }} cancelled)</dd>
+    <dt>Paid total</dt>
+    <dd><strong>{{ "%.2f"|format(totals.paid_amount) }}</strong></dd>
+    <dt>Pending total</dt>
+    <dd><strong>{{ "%.2f"|format(totals.pending_amount) }}</strong></dd>
+  </dl>
+  <p class="note">{{ icon("info", 16) }}<span>PawConnect tracks simulated payment statuses only; no card or bank details are collected.</span></p>
+</section>
+
+<section class="card table-card">
+  <div style="padding: var(--space-4) var(--space-4) 0;">
+    <h2>Monthly payment summary (Q-06)</h2>
+    <p class="muted">Booking counts and total amounts grouped by booking start month.</p>
+  </div>
+  {%- if monthly %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="sr-only">Monthly payment summary</caption>
+      <thead>
+        <tr>
+          <th scope="col">Month</th>
+          <th scope="col" class="num">Bookings</th>
+          <th scope="col" class="num">Paid</th>
+          <th scope="col" class="num">Pending</th>
+          <th scope="col" class="num">Cancelled</th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for m in monthly %}
+        <tr>
+          <td><strong>{{ "%04d-%02d"|format(m.booking_year, m.booking_month) }}</strong></td>
+          <td class="num">{{ m.booking_count }}</td>
+          <td class="num">{{ "%.2f"|format(m.paid_amount) }}</td>
+          <td class="num">{{ "%.2f"|format(m.pending_amount) }}</td>
+          <td class="num">{{ "%.2f"|format(m.cancelled_amount) }}</td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+  {%- else %}
+  <div style="padding: 0 var(--space-4) var(--space-4);">
+    <p class="muted">No payment history yet. Accepting a booking request creates a pending payment record.</p>
+  </div>
+  {%- endif %}
+</section>
+
+<nav class="tabs" aria-label="Filter payments by status">
+  <a class="tab" href="{{ url_for('sitter.payments') }}"{% if not status %} aria-current="page"{% endif %}>All ({{ totals.payment_count }})</a>
+  <a class="tab" href="{{ url_for('sitter.payments', status='Pending') }}"{% if status == 'Pending' %} aria-current="page"{% endif %}>Pending ({{ totals.pending_count }})</a>
+  <a class="tab" href="{{ url_for('sitter.payments', status='Paid') }}"{% if status == 'Paid' %} aria-current="page"{% endif %}>Paid ({{ totals.paid_count }})</a>
+  <a class="tab" href="{{ url_for('sitter.payments', status='Cancelled') }}"{% if status == 'Cancelled' %} aria-current="page"{% endif %}>Cancelled ({{ totals.cancelled_count }})</a>
+</nav>
+
+{%- if payments %}
+<div class="card table-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="sr-only">Payment records</caption>
+      <thead>
+        <tr>
+          <th scope="col">Payment / Booking</th>
+          <th scope="col">Owner &amp; Service</th>
+          <th scope="col">Dates</th>
+          <th scope="col" class="num">Amount</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="row-actions"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for p in payments %}
+        <tr>
+          <td>
+            <span class="cell-title">#{{ p.payment_id }}</span>
+            <span class="cell-sub"><a href="{{ url_for('sitter.requests_detail', booking_id=p.booking_id) }}">Booking #{{ p.booking_id }}</a> ({{ p.booking_status }})</span>
+          </td>
+          <td>
+            <span class="cell-title">{{ p.owner_first_name }} {{ p.owner_last_name }}</span>
+            <span class="cell-sub">{{ p.category_name }}</span>
+          </td>
+          <td>
+            <span class="cell-title">{{ p.start_at|local_datetime }}</span>
+            <span class="cell-sub">to {{ p.end_at|local_datetime }}</span>
+          </td>
+          <td class="num"><strong>{{ "%.2f"|format(p.total_price) }}</strong></td>
+          <td>
+            {{ payment_badge(p.status) }}
+            {%- if p.paid_at %}<span class="cell-sub">Paid {{ p.paid_at|local_datetime }}</span>{% endif %}
+          </td>
+          <td class="row-actions">
+            <div class="cluster">
+              {%- if p.status == "Pending" and p.booking_status in ("accepted", "completed") %}
+              <form method="post" action="{{ url_for('sitter.payment_mark_paid', payment_id=p.payment_id) }}" data-submit-once>
+                {{ csrf_field() }}
+                <button class="btn btn-accent btn-sm" type="submit" data-loading-text="Saving…">{{ icon("check", 16) }}Mark paid</button>
+              </form>
+              {%- endif %}
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('sitter.requests_detail', booking_id=p.booking_id) }}">Details</a>
+            </div>
+          </td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{%- else %}
+{{ empty_state("wallet", "No payments match this filter", "Accepted, completed, and cancelled-after-acceptance bookings appear here.") }}
+{%- endif %}
+</div>
+{% endblock %}

@@ -15,6 +15,8 @@ from ..local_time import LOCAL_TZ
 
 bp = Blueprint("owner", __name__, url_prefix="/owner")
 
+from . import owner_reviews  # noqa: E402,F401
+
 CARE_FIELDS = {
     "is_spayed_neutered": "Spayed or neutered",
     "is_house_trained": "House trained",
