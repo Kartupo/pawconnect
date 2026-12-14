@@ -145,6 +145,8 @@ img, svg { max-width: 100%; }
   transition: color var(--duration) ease, background-color var(--duration) ease;
 }
 .nav-link:hover { color: var(--color-fg); background: var(--color-bg); }
+.nav-link, .header-actions .btn { white-space: nowrap; }
+.nav-list .nav-link { padding: 0 var(--space-2); }
 .nav-link.is-active { color: var(--color-primary); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
 
 .header-actions { margin-left: auto; display: flex; align-items: center; gap: var(--space-3); }

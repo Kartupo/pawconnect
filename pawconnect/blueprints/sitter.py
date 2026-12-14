@@ -29,4 +29,4 @@ def dashboard():
 
 
 # Pages kept in their own modules; importing them registers their routes on this blueprint.
-from . import sitter_availability, sitter_services  # noqa: E402,F401
+from . import sitter_availability, sitter_requests, sitter_services  # noqa: E402,F401

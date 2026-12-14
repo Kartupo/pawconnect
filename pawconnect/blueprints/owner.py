@@ -196,3 +196,7 @@ def pets_delete(pet_id):
         history = True
     flash("Pet deactivated. Booking history was preserved." if history else "Pet permanently deleted.", "success")
     return redirect(url_for("owner.pets"))
+
+
+# Pages kept in their own modules; importing them registers their routes on this blueprint.
+from . import owner_bookings  # noqa: E402,F401

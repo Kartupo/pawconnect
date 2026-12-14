@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% from "_booking.html" import booking_summary, pet_cards %}
+{% from "_icons.html" import icon %}
+{% set status = booking_status(booking, now) %}
+{% block title %}Booking #{{ booking.booking_id }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('owner.bookings', show=None if status in ('pending', 'accepted') and booking.end_at > now else 'past') }}">{{ icon("arrow-left", 18) }}My bookings</a>
+{% call page_header("Booking #" ~ booking.booking_id, booking.category_name ~ " with " ~ booking.sitter_first_name ~ " " ~ booking.sitter_last_name ~ " in " ~ booking.district ~ ", " ~ booking.city) %}
+  {%- if status == "pending" %}
+  <a class="btn btn-ghost" href="{{ url_for('owner.bookings_edit', booking_id=booking.booking_id) }}">{{ icon("pencil", 18) }}Change pets or instructions</a>
+  {%- endif %}
+  {%- if status in ("pending", "accepted") and booking.start_at > now and booking.payment_status != "Paid" %}
+  <a class="btn btn-ghost" href="{{ url_for('owner.bookings_cancel', booking_id=booking.booking_id) }}">{{ icon("x", 18) }}Cancel booking</a>
+  {%- endif %}
+  {%- if booking.service_active and status not in ("pending", "accepted") %}
+  <a class="btn btn-accent" href="{{ url_for('owner.bookings_new', service_id=booking.service_id) }}">{{ icon("calendar-plus", 18) }}Book again</a>
+  {%- endif %}
+{% endcall %}
+
+{%- if status == "pending" %}
+<div class="notice notice-info" role="status">{{ icon("clock", 20) }}<div><p><strong>Waiting for {{ booking.sitter_first_name }} to answer.</strong></p><p>You can still change the pets or instructions, or cancel the request.</p></div></div>
+{%- elif status == "accepted" %}
+<div class="notice notice-info" role="status">{{ icon("circle-check", 20) }}<div><p><strong>{{ booking.sitter_first_name }} accepted this booking.</strong></p><p>The payment is {{ booking.payment_status|lower }}; it is made directly to the sitter.</p></div></div>
+{%- elif status == "expired" %}
+<div class="notice notice-warning" role="status">{{ icon("clock", 20) }}<div><p><strong>The sitter didn't answer before the start time.</strong></p><p>This request can no longer be accepted. Book again for other times.</p></div></div>
+{%- endif %}
+
+<div class="stack">
+<section class="card form-card">
+  <h2>Details</h2>
+  {{ booking_summary(booking, units, now) }}
+</section>
+
+<section class="card form-card">
+  <h2>Pets in this booking</h2>
+  {{ pet_cards(pets) }}
+</section>
+</div>
+{% endblock %}

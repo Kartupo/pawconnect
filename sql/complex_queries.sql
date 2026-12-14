@@ -84,9 +84,11 @@ WHERE account.role = 'sitter'
   AND (@min_rating IS NULL OR rating.average_rating >= @min_rating)
 ORDER BY rating.average_rating DESC, review_count DESC, offer.price, profile.user_id;
 
--- Q-05: accepted bookings of the same sitter that overlap booking request 40295 (FR-10, FR-12, NFR-04).
+-- Q-05: accepted bookings of the same sitter that overlap booking request 61820 (FR-10, FR-12, NFR-04).
 -- Self-join of Booking through SitterService on the same sitter, with an interval overlap filter.
--- Returns no rows when the request can be accepted (for example, request 44610).
+-- Returns accepted booking 461 of sitter 7922 for request 61820, and no rows when the request can be
+-- accepted (for example, request 5147). The Flask accept route runs it after locking the sitter's
+-- SitterProfile row (pawconnect/bookings.py, sitter_requests.py).
 SELECT
     other.booking_id,
     other.start_at,
@@ -98,7 +100,7 @@ JOIN SitterService req_ss ON req_ss.service_id = req.service_id
 JOIN SitterService other_ss ON other_ss.sitter_id = req_ss.sitter_id
 JOIN Booking other ON other.service_id = other_ss.service_id
 JOIN ServiceCategory sc ON sc.category_id = other_ss.category_id
-WHERE req.booking_id = 40295
+WHERE req.booking_id = 61820
   AND other.booking_id <> req.booking_id
   AND other.status = 'accepted'
   AND other.start_at < req.end_at

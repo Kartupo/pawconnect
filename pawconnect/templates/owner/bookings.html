@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, empty_state %}
+{% from "_booking.html" import status_badge, payment_badge %}
+{% from "_icons.html" import icon %}
+{% block title %}My bookings{% endblock %}
+{% block content %}
+{% call page_header("My bookings", "Your requests and booked care. Times are in Istanbul time.") %}
+  {%- if has_endpoint("public.search") %}<a class="btn btn-accent" href="{{ url_for('public.search') }}">{{ icon("search", 18) }}Find a sitter</a>{% endif %}
+{% endcall %}
+
+<nav class="tabs" aria-label="Bookings">
+  <a class="tab" href="{{ url_for('owner.bookings') }}"{% if show == "upcoming" %} aria-current="page"{% endif %}>{{ icon("calendar", 18) }}Upcoming</a>
+  <a class="tab" href="{{ url_for('owner.bookings', show='past') }}"{% if show == "past" %} aria-current="page"{% endif %}>{{ icon("clock", 18) }}Past and cancelled</a>
+</nav>
+
+{%- if not bookings %}
+  {%- if show == "upcoming" %}
+  {{ empty_state("calendar", "No upcoming bookings",
+       "Find a sitter, then request a booking for your pets. Requests you send show up here.",
+       url_for("public.search") if has_endpoint("public.search") else None, "Find a sitter") }}
+  {%- else %}
+  {{ empty_state("clock", "No past bookings", "Bookings move here once they have ended, or when they are cancelled or rejected.") }}
+  {%- endif %}
+{%- else %}
+<div class="card table-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="sr-only">{{ "Upcoming" if show == "upcoming" else "Past" }} bookings</caption>
+      <thead>
+        <tr>
+          <th scope="col">When</th>
+          <th scope="col">Sitter and service</th>
+          <th scope="col">Pets</th>
+          <th scope="col" class="num">Total</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="row-actions"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for b in bookings %}
+        <tr>
+          <td><span class="cell-title">{{ b.start_at|local_datetime }}</span><span class="cell-sub">to {{ b.end_at|local_datetime }}</span></td>
+          <td><span class="cell-title">{{ b.sitter_first_name }} {{ b.sitter_last_name }}</span><span class="cell-sub">{{ b.category_name }} · {{ b.district }}, {{ b.city }}</span></td>
+          <td>{{ b.pets }}</td>
+          <td class="num">{{ "%.2f"|format(b.total_price) }}</td>
+          <td><span class="cluster">{{ status_badge(b, now) }}{{ payment_badge(b.payment_status) }}</span></td>
+          <td class="row-actions">
+            <div class="cluster">
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('owner.bookings_detail', booking_id=b.booking_id) }}" aria-label="Open booking {{ b.booking_id }}">{{ icon("arrow-right", 16) }}Open</a>
+            </div>
+          </td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="note">{{ icon("info", 16) }}<span>You can change the pets or instructions of a request until the sitter answers, and cancel a booking until it starts.{% if bookings|length >= 100 %} Showing the first 100 bookings.{% endif %}</span></p>
+{%- endif %}
+{% endblock %}
