@@ -286,10 +286,15 @@ def bookings_new():
 def bookings_detail(booking_id):
     booking = own_booking_or_404(booking_id)
     units = billable_units(booking["price_unit"], booking["start_at"], booking["end_at"])
+    review = query_one(
+        "SELECT review_id, rating, comment, is_visible, created_at FROM Review WHERE booking_id = %s",
+        (booking_id,),
+    )
     return render_template(
         "owner/booking_detail.html",
         booking=booking,
         pets=booking_pets(booking_id),
+        review=review,
         units=unit_label(booking["price_unit"], units),
         now=utc_now(),
     )

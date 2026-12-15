@@ -29,12 +29,30 @@
 <div class="stack">
 <section class="card form-card">
   <h2>Details</h2>
-  {{ booking_summary(booking, units, now) }}
+  {% call booking_summary(booking, units, now) %}
+  {%- if booking.paid_at %}
+  <dt>Paid at</dt><dd>{{ booking.paid_at|local_datetime }}</dd>
+  {%- endif %}
+  <dt>Sitter</dt><dd>{{ booking.sitter_first_name }} {{ booking.sitter_last_name }} · <a href="{{ url_for('public.sitter_reviews', sitter_id=booking.sitter_id) }}">Public reviews</a></dd>
+  {% endcall %}
 </section>
 
 <section class="card form-card">
   <h2>Pets in this booking</h2>
   {{ pet_cards(pets) }}
 </section>
+
+{%- if booking.status == 'completed' %}
+<section class="card form-card">
+  <h2>Review</h2>
+  {% if review is defined and review %}
+    <p>{{ "★" * review.rating }}<span class="muted"> ({{ review.rating }}/5)</span></p>
+    {% if review.comment %}<p>{{ review.comment }}</p>{% endif %}
+    {% if not review.is_visible %}<p class="muted">This review is hidden by moderation.</p>{% endif %}
+  {% else %}
+    <a class="btn btn-accent" href="{{ url_for('owner.booking_review', booking_id=booking.booking_id) }}">Write a review</a>
+  {% endif %}
+</section>
+{%- endif %}
 </div>
 {% endblock %}

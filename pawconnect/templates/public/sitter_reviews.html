@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, empty_state, badge %}
+{% from "_icons.html" import icon %}
+{% block title %}Reviews for {{ sitter.first_name }} {{ sitter.last_name }}{% endblock %}
+{% block content %}
+{{ page_header("Reviews for " ~ sitter.first_name ~ " " ~ sitter.last_name, sitter.district ~ ", " ~ sitter.city ~ " · " ~ sitter.experience_years ~ " years experience") }}
+
+<div class="stack">
+<section class="card form-card">
+  <h2>Rating summary</h2>
+  {%- if summary.review_count %}
+  <p>
+    {{ badge("%.2f / 5"|format(summary.average_rating), "success", "star") }}
+    <span class="muted">based on {{ summary.review_count }} visible review{{ "" if summary.review_count == 1 else "s" }} of completed bookings</span>
+  </p>
+  {%- else %}
+  <p class="muted">This sitter has no public reviews yet.</p>
+  {%- endif %}
+  {%- if sitter.bio %}<p>{{ sitter.bio }}</p>{% endif %}
+</section>
+
+{%- if reviews %}
+<section class="card table-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="sr-only">Public reviews for {{ sitter.first_name }} {{ sitter.last_name }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Reviewer</th>
+          <th scope="col">Service</th>
+          <th scope="col">Rating &amp; Comment</th>
+          <th scope="col">Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for r in reviews %}
+        <tr>
+          <td><span class="cell-title">{{ r.reviewer_first_name }}</span></td>
+          <td>{{ r.category_name }}</td>
+          <td>
+            <span class="cell-title">{{ "★" * r.rating }}{{ "☆" * (5 - r.rating) }} ({{ r.rating }}/5)</span>
+            {%- if r.comment %}<span class="cell-sub">{{ r.comment }}</span>{% endif %}
+          </td>
+          <td>{{ r.created_at|local_datetime }}</td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{%- else %}
+{{ empty_state("star", "No visible reviews yet", "Reviews appear here after owners review completed bookings with this sitter.") }}
+{%- endif %}
+</div>
+{% endblock %}

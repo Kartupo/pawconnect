@@ -124,11 +124,29 @@ def requests_detail(booking_id):
     if booking["status"] == "pending":
         overlaps = query_all(Q05_OVERLAPPING_ACCEPTED, (booking_id,))  # Q-05, shown before accepting
     units = billable_units(booking["price_unit"], booking["start_at"], booking["end_at"])
+    payment = query_one(
+        "SELECT payment_id, status, created_at, paid_at FROM Payment WHERE booking_id = %s",
+        (booking_id,),
+    )
+    review = None
+    if booking["status"] == "completed":
+        review = query_one(
+            """
+            SELECT r.review_id, r.rating, r.comment, r.created_at, ow.first_name AS reviewer_first_name
+            FROM Review r
+            JOIN Booking b ON b.booking_id = r.booking_id
+            JOIN `User` ow ON ow.user_id = b.owner_id
+            WHERE r.booking_id = %s AND r.is_visible = TRUE
+            """,
+            (booking_id,),
+        )
     return render_template(
         "sitter/request_detail.html",
         booking=booking,
         pets=booking_pets(booking_id),
         overlaps=overlaps,
+        payment=payment,
+        review=review,
         units=unit_label(booking["price_unit"], units),
         now=now,
     )
