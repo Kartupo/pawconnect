@@ -21,6 +21,7 @@ NAV = {
     ],
     "sitter": [
         ("Dashboard", "sitter.dashboard", "layout-dashboard"),
+        ("Profile", "sitter.profile", "user"),
         ("Requests", "sitter.requests", "clipboard-list"),
         ("Services", "sitter.services", "heart-handshake"),
         ("Availability", "sitter.availability", "calendar"),

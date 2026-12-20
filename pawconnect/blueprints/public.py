@@ -7,6 +7,7 @@ from ..db import query_all, query_one
 
 
 bp = Blueprint("public", __name__)
+from . import public_search  # noqa: E402,F401
 
 
 @bp.get("/")

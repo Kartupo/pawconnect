@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, csrf_field, badge, empty_state %}
+{% block title %}Service categories{% endblock %}
+{% block content %}
+{% call page_header("Service categories", "Deactivate a category to hide its offers from search and keep existing bookings.") %}
+  <a class="btn btn-accent" href="{{ url_for('admin.categories_form') }}">Add category</a>
+{% endcall %}
+{% if categories %}
+<section class="card table-card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Category</th><th>Offers</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for c in categories %}
+        <tr>
+          <th scope="row"><span class="cell-title">{{ c.name }}</span><span class="cell-sub">{{ c.description or "" }}</span></th>
+          <td>{{ c.offers }}</td>
+          <td>{{ badge("Active", "success") if c.is_active else badge("Inactive") }}</td>
+          <td>
+            <div class="cluster">
+              <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.categories_form', category_id=c.category_id) }}">Edit</a>
+              <form method="post" action="{{ url_for('admin.categories_status', category_id=c.category_id) }}">
+                {{ csrf_field() }}
+                <input type="hidden" name="is_active" value="{{ 0 if c.is_active else 1 }}">
+                <button class="btn btn-ghost btn-sm">{{ "Deactivate" if c.is_active else "Activate" }}</button>
+              </form>
+              {% if not c.offers %}
+              <details>
+                <summary>Delete</summary>
+                <form method="post" action="{{ url_for('admin.categories_delete', category_id=c.category_id) }}">
+                  {{ csrf_field() }}
+                  <button class="btn btn-danger btn-sm">Confirm deletion</button>
+                </form>
+              </details>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+{{ empty_state("tags", "No categories yet", "Add a service category for sitters to use.") }}
+{% endif %}
+{% endblock %}
