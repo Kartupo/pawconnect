@@ -74,14 +74,27 @@ def active_pets():
 
 
 def upcoming_slots(sitter_id):
-    """The sitter's next availability slots, so the owner can pick times inside one of them."""
+    """The sitter's next availability slots, so the owner can pick times inside one of them.
+
+    Q-03 (FR-09): slots that overlap an accepted booking of any of the sitter's services are
+    left out. Mirrors Q-03 in sql/complex_queries.sql, without its fixed sitter and date range.
+    """
     return query_all(
         """
-        SELECT availability_id, start_at, end_at
-        FROM Availability
-        WHERE sitter_id = %s
-          AND end_at > %s
-        ORDER BY start_at
+        SELECT a.availability_id, a.start_at, a.end_at
+        FROM Availability a
+        WHERE a.sitter_id = %s
+          AND a.end_at > %s
+          AND NOT EXISTS (
+              SELECT 1
+              FROM Booking b
+              JOIN SitterService ss ON ss.service_id = b.service_id
+              WHERE ss.sitter_id = a.sitter_id
+                AND b.status = 'accepted'
+                AND b.start_at < a.end_at
+                AND b.end_at   > a.start_at
+          )
+        ORDER BY a.start_at
         LIMIT 12
         """,
         (sitter_id, utc_now()),

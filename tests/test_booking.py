@@ -16,6 +16,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from pawconnect import create_app
+from pawconnect.blueprints.owner_bookings import upcoming_slots
 from pawconnect.bookings import billable_units, calculate_total
 from pawconnect.db import get_db_connection
 from pawconnect.local_time import to_local
@@ -256,6 +257,32 @@ def test_q05_refuses_overlap_but_allows_back_to_back(login, world):
     assert world.state(overlapping) == ("pending", None)
     sitter.post(f"/sitter/requests/{adjacent}/accept")
     assert world.state(adjacent) == ("accepted", "Pending")
+
+
+def test_q03_upcoming_slots_hide_slots_with_an_accepted_booking(app, world):
+    """Q-03 (FR-09): the owner's slot list leaves out slots that overlap an accepted booking."""
+    later = world.run(
+        "INSERT INTO Availability (sitter_id, start_at, end_at) VALUES (%s, %s, %s)",
+        (world.ids["sitter"], at(20), at(25)),
+    )
+
+    def slot_ids():
+        with app.app_context():
+            return [s["availability_id"] for s in upcoming_slots(world.ids["sitter"])]
+
+    first = slot_ids()[0]
+    assert slot_ids() == [first, later]
+
+    # Pending, rejected and back-to-back bookings, or another sitter's accepted one, hide nothing.
+    world.booking("pending", start=6, end=8)
+    world.booking("rejected", start=9, end=10)
+    world.booking("accepted", start=3, end=5)
+    world.booking("accepted", start=6, end=8, sitter="sitter2", owner="owner2", pets=("other_pet",))
+    assert slot_ids() == [first, later]
+
+    # One accepted day inside the 10-day slot hides the whole slot, as Q-03 does.
+    world.booking("accepted", start=11, end=12, owner="owner2", pets=("other_pet",))
+    assert slot_ids() == [later]
 
 
 def test_closed_bookings_cannot_change_status(login, world):
