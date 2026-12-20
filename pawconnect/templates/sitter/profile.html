@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, field, textarea_field, csrf_field, error_summary %}
+{% block title %}Sitter profile{% endblock %}
+{% block content %}
+{{ page_header("My sitter profile" if editing else "Create your sitter profile",
+               "Owners use your city and district to find your services.") }}
+<div class="stack">
+  <section class="card form-card">
+    {{ error_summary(errors, ["city", "district", "experience_years", "bio"]) }}
+    <form method="post" class="stack" data-submit-once>
+      {{ csrf_field() }}
+      <div class="grid-2">
+        {{ field("city", "City", value=values.city, error=errors.city, maxlength=50) }}
+        {{ field("district", "District", value=values.district, error=errors.district, maxlength=50) }}
+      </div>
+      {{ field("experience_years", "Years of experience", type="number",
+               value=values.experience_years|default(0)|string, error=errors.experience_years, min=0, max=60) }}
+      {{ textarea_field("bio", "About me", value=values.bio, error=errors.bio, maxlength=2000, rows=3) }}
+      <div class="form-actions">
+        <button class="btn btn-accent" type="submit">{{ "Save changes" if editing else "Create profile" }}</button>
+        {% if editing %}<a class="btn btn-ghost" href="{{ url_for('sitter.services') }}">My services</a>{% endif %}
+      </div>
+    </form>
+  </section>
+  {% if editing %}
+  <details class="card form-card">
+    <summary>Delete profile</summary>
+    <form method="post" action="{{ url_for('sitter.profile_delete') }}" class="stack">
+      {{ csrf_field() }}
+      <p>Your account stays active. A profile with booking history cannot be deleted.</p>
+      <label><input type="checkbox" name="confirm" value="yes" required> Remove my profile, services and availability slots.</label>
+      <div><button class="btn btn-danger" type="submit">Delete profile</button></div>
+    </form>
+  </details>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, field, textarea_field, csrf_field, error_summary %}
+{% block title %}Service category{% endblock %}
+{% block content %}
+{{ page_header("Edit category" if editing else "Add category") }}
+<section class="card form-card">
+  {{ error_summary(errors, ["name", "description"]) }}
+  <form method="post" class="stack" data-submit-once>
+    {{ csrf_field() }}
+    {{ field("name", "Category name", value=values.name, error=errors.name, maxlength=50) }}
+    {{ textarea_field("description", "Description", value=values.description, error=errors.description, maxlength=255) }}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-accent">{{ "Save changes" if editing else "Add category" }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('admin.categories') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
