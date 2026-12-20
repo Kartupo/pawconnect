@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, field, select_field, error_summary, empty_state, badge %}
+{% block title %}Find a sitter{% endblock %}
+{% block content %}
+{{ page_header("Find a sitter", "Compare prices and ratings from completed bookings. Select a service to check dates.") }}
+<div class="stack">
+  <form class="card search-filters" method="get">
+    {{ error_summary(errors, ["city", "district", "category", "max_price", "min_rating"]) }}
+    <div class="search-fields">
+      {{ field("city", "City", value=filters.city, error=errors.city, required=false, optional_label=false, maxlength=50, placeholder="Any city") }}
+      {{ field("district", "District", value=filters.district, error=errors.district, required=false, optional_label=false, maxlength=50, placeholder="Any district") }}
+      {{ select_field("category", "Service", options, value=filters.category, error=errors.category, required=false, placeholder="All services") }}
+      {{ field("max_price", "Max price", value=filters.max_price, error=errors.max_price, required=false, optional_label=false, inputmode="decimal", placeholder="Any price") }}
+      {{ field("min_rating", "Min rating", value=filters.min_rating, error=errors.min_rating, required=false, optional_label=false, inputmode="decimal", placeholder="Any rating") }}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Search</button>
+      <a class="btn btn-ghost" href="{{ url_for('public.search') }}">Clear filters</a>
+    </div>
+  </form>
+  {% if offers %}
+  <ul class="slot-list">
+    {% for o in offers %}
+    <li class="card slot">
+      <div>
+        <h2 class="cell-title">{{ o.first_name }} {{ o.last_name }}</h2>
+        <span class="cell-sub">{{ o.district }}, {{ o.city }}</span>
+      </div>
+      <div>
+        <span class="cell-title">{{ o.category }} · {{ o.price }} {{ o.price_unit|replace('_', ' ') }}</span>
+        <span class="cell-sub">Up to {{ o.max_pets }} pet{{ "" if o.max_pets == 1 else "s" }}</span>
+      </div>
+      <div>
+        {% if o.review_count %}
+          {{ badge(o.average_rating ~ " / 5", "success", "star") }}
+          <span class="cell-sub">{{ o.review_count }} review{{ "" if o.review_count == 1 else "s" }}</span>
+        {% else %}
+          {{ badge("No reviews yet") }}
+        {% endif %}
+      </div>
+      <div class="slot-actions">
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('public.sitter_reviews', sitter_id=o.sitter_id) }}">Profile &amp; reviews</a>
+        {% set booking = url_for("owner.bookings_new", service_id=o.service_id) %}
+        {% if not current_user %}
+          <a class="btn btn-primary btn-sm" href="{{ url_for('auth.login', next=booking) }}">Log in to book</a>
+        {% elif current_user.role == "owner" %}
+          <a class="btn btn-primary btn-sm" href="{{ booking }}">Check dates</a>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif not errors %}
+    {{ empty_state("search", "No matching offers", "Try a different district or remove a filter.") }}
+  {% endif %}
+  {% if not errors and (page > 1 or has_next) %}
+  <nav class="cluster" aria-label="Search results">
+    {% if page > 1 %}<a class="btn btn-ghost" href="{{ url_for('public.search', page=page-1, **filters) }}">Previous</a>{% endif %}
+    <span>Page {{ page }}</span>
+    {% if has_next %}<a class="btn btn-ghost" href="{{ url_for('public.search', page=page+1, **filters) }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}
