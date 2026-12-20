@@ -67,6 +67,22 @@ def lock_own_request(cursor, booking_id):
     return booking
 
 
+def lock_booking_pets(cursor, booking_id):
+    """Lock the pets of the booking (FOR UPDATE) and return their ids."""
+    cursor.execute(
+        """
+        SELECT p.pet_id
+        FROM BookingPet bp
+        JOIN Pet p ON p.pet_id = bp.pet_id
+        WHERE bp.booking_id = %s
+        ORDER BY p.pet_id
+        FOR UPDATE
+        """,
+        (booking_id,),
+    )
+    return [row["pet_id"] for row in cursor.fetchall()]
+
+
 @bp.get("/requests")
 def requests():
     show = request.args.get("show") if request.args.get("show") in TABS else "pending"
@@ -158,6 +174,9 @@ def requests_accept(booking_id):
     problems = []
     with transaction() as cursor:
         booking = lock_own_request(cursor, booking_id)
+        # All locks come before the first plain SELECT: InnoDB takes the transaction's snapshot there, so
+        # a later lock could miss a booking of the same pet that another sitter has just accepted.
+        pet_ids = lock_booking_pets(cursor, booking_id)
         if booking["status"] != "pending":
             problems = [f"This request is already {booking['status']}."]
         elif booking["start_at"] <= utc_now():
@@ -173,13 +192,6 @@ def requests_accept(booking_id):
             problems = ["This request is no longer inside one of your availability slots. "
                         "Add a slot for these times, or reject the request."]
         if not problems:
-            cursor.execute("SELECT pet_id FROM BookingPet WHERE booking_id = %s", (booking_id,))
-            pet_ids = [row["pet_id"] for row in cursor.fetchall()]
-            cursor.execute(
-                f"SELECT pet_id FROM Pet WHERE pet_id IN ({', '.join(['%s'] * len(pet_ids))}) FOR UPDATE",
-                pet_ids,
-            )
-            cursor.fetchall()
             problems = [
                 f"{b['name']} is already booked with another sitter from {fmt(b['start_at'])} to {fmt(b['end_at'])}."
                 for b in pet_conflicts(cursor, pet_ids, booking["start_at"], booking["end_at"], booking_id)
